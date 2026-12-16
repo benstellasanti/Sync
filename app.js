@@ -62,7 +62,22 @@
     if (item.source.thumbnail && validSourceUrl(item.source.thumbnail)) {
       const image = document.createElement('img'); image.className = 'thumbnail'; image.src = item.source.thumbnail; image.alt = item.source.mediaType === 'video' ? 'Miniatura del video enlazado' : 'Imagen de la publicación enlazada'; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer'; preview.append(image);
     }
-    const link = document.createElement('a'); link.href = item.source.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = `Abrir ${item.source.label} ↗`;
+    const link = document.createElement('a');
+    const postMatch = item.source.url.match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d+)/i);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (postMatch && isAndroid) {
+      const canonical = `https://x.com/${postMatch[1]}/status/${postMatch[2]}`;
+      const fallback = encodeURIComponent(canonical);
+      link.href = `intent://x.com/${postMatch[1]}/status/${postMatch[2]}#Intent;scheme=https;package=com.twitter.android;S.browser_fallback_url=${fallback};end`;
+      link.target = '_self';
+      link.rel = 'noopener';
+      link.textContent = `Abrir en la aplicación X ↗`;
+    } else {
+      link.href = item.source.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = `Abrir ${item.source.label} ↗`;
+    }
     preview.append(link); article.append(preview); return article;
   }
   function populateOptions() {
