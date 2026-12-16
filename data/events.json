@@ -1,0 +1,42 @@
+[
+  {
+    "id": "evt-001",
+    "date": "2025-03-04",
+    "time": "09:15",
+    "category": "Declaración",
+    "actor": "Ministerio X",
+    "title": "Vocería informa una agenda de trabajo interministerial",
+    "summary": "Ejemplo de registro: el equipo anuncia una reunión de coordinación para revisar prioridades públicas del trimestre.",
+    "source": { "label": "Fuente de ejemplo", "url": "https://example.com/ejemplo/agenda", "previewText": "Enlace de marcador de posición. Sustituir por una publicación verificable antes de usar como registro factual.", "handle": "", "tweetId": "", "mediaType": "none", "thumbnail": "" }
+  },
+  {
+    "id": "evt-002",
+    "date": "2025-03-18",
+    "time": "11:30",
+    "category": "Noticia",
+    "actor": "Servicio Público Y",
+    "title": "Se presenta un balance de atención ciudadana",
+    "summary": "Ejemplo de noticia: el organismo publica cifras de atención y describe medidas para mejorar sus canales de información.",
+    "source": { "label": "Portal de ejemplo", "url": "https://example.org/noticias/balance", "previewText": "Vista previa ficticia para mostrar cómo se presenta el resumen de una fuente.", "handle": "", "tweetId": "", "mediaType": "none", "thumbnail": "" }
+  },
+  {
+    "id": "evt-003",
+    "date": "2025-04-02",
+    "time": "16:00",
+    "category": "Proyecto de Ley",
+    "actor": "Senador/a Ejemplo",
+    "title": "Se ingresa una propuesta legislativa de muestra",
+    "summary": "Ejemplo de proyecto: una iniciativa ficticia inicia su tramitación y queda disponible para revisión en el registro parlamentario.",
+    "source": { "label": "Registro de ejemplo", "url": "https://example.net/proyectos/001", "previewText": "Marcador de posición sin contenido legislativo real ni atribuciones a representantes reales.", "handle": "", "tweetId": "", "mediaType": "none", "thumbnail": "" }
+  },
+  {
+    "id": "evt-004",
+    "date": "2025-04-21",
+    "time": "13:45",
+    "category": "Declaración",
+    "actor": "Gobierno Regional Z",
+    "title": "Autoridad regional comunica una mesa de seguimiento",
+    "summary": "Ejemplo de declaración institucional: se anuncia una instancia ficticia para compartir avances y próximos pasos con la comunidad.",
+    "source": { "label": "Comunicado de ejemplo", "url": "https://example.com/comunicados/mesa", "previewText": "Contenido de ejemplo. No corresponde a una cita textual ni a un comunicado real.", "handle": "", "tweetId": "", "mediaType": "none", "thumbnail": "" }
+  }
+]
