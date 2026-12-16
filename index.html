@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prueba Termux Sync</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; background: #111; color: #eee; }
+    .box { padding: 1.5rem; border: 1px solid #444; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Web de prueba activa</h1>
+    <p>Sincronizada desde GitHub hacia Termux.</p>
+    <p id="hora"></p>
+  </div>
+  <script>
+    document.getElementById("hora").textContent = "Cargado: " + new Date().toLocaleString();
+  </script>
+</body>
+</html>
