@@ -8,6 +8,8 @@
   const status = $('status');
   let baseEvents = [];
   let events = [];
+  let currentXReady = false;
+  let currentXUrl = '';
 
   const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00`));
   const validTime = (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -114,31 +116,35 @@
   }
   function showDialog() { $('event-dialog').showModal(); }
   function closeDialog() { $('event-dialog').close(); }
-  $('add-event').addEventListener('click', () => { $('event-form').reset(); $('autocomplete-status').textContent = 'Pega un enlace de X para completar los datos automáticamente. También puedes usar una fuente genérica.'; $('live-preview').replaceChildren(); showDialog(); });
+  $('add-event').addEventListener('click', () => { $('event-form').reset(); $('autocomplete-status').textContent = 'Pega un enlace de X/Twitter para cargar sus datos.'; $('live-preview').replaceChildren(); currentXReady = false; currentXUrl = ''; $('save-x-post').disabled = true; showDialog(); });
   $('close-dialog').addEventListener('click', closeDialog); $('cancel-dialog').addEventListener('click', closeDialog);
   $('event-dialog').addEventListener('click', (event) => { if (event.target === $('event-dialog')) closeDialog(); });
   $('event-form').addEventListener('submit', (event) => {
-    event.preventDefault(); const form = new FormData(event.currentTarget);
-    const sourceUrl = cleanText(form.get('sourceUrl'), 500);
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const inputUrl = cleanText(form.get('xUrl'), 500);
+    if (!currentXReady || inputUrl !== currentXUrl) { $('autocomplete-status').textContent = 'Espera a que termine la lectura del enlace de X antes de guardar.'; return; }
     const tweetId = cleanText(form.get('tweetId'), 30);
-    if (tweetId) {
-      const duplicate = events.find((entry) => entry.source.tweetId === tweetId);
-      if (duplicate) {
-        status.textContent = `Este ID ya existe: ${duplicate.title}.`;
-        const openExisting = document.createElement('button'); openExisting.type = 'button'; openExisting.className = 'button subtle'; openExisting.textContent = 'Abrir hito existente';
-        openExisting.addEventListener('click', () => { closeDialog(); const card = document.getElementById(duplicate.id); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-        $('autocomplete-status').replaceChildren(textElement('span', '', 'Ya existe un hito con este tweetId. '), openExisting); return;
-      }
-    }
-    const raw = { id: `evt-local-${Date.now()}`, date: form.get('date'), time: form.get('time'), category: form.get('category'), actor: form.get('actor'), title: form.get('title'), summary: form.get('summary'), source: { label: form.get('sourceLabel'), url: sourceUrl, previewText: form.get('previewText'), handle: form.get('handle'), tweetId, mediaType: form.get('mediaType'), thumbnail: form.get('thumbnail') } };
-    const item = normalizeEvent(raw); if (!item) { status.textContent = 'Revisa los campos: todos son obligatorios y la fuente debe usar una URL http(s) válida.'; return; }
-    events = sortEvents([item, ...events]); persist(); event.currentTarget.reset(); closeDialog(); $('year-filter').value = ''; $('month-filter').value = ''; $('category-filter').value = ''; $('search').value = ''; render(); document.getElementById(item.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!tweetId || !isSocialStatus(form.get('sourceUrl'))) { $('autocomplete-status').textContent = 'Solo se permiten enlaces directos a publicaciones de X/Twitter.'; return; }
+    const duplicate = events.find((entry) => entry.source.tweetId === tweetId);
+    if (duplicate) { $('autocomplete-status').textContent = 'Esta publicación ya está registrada.'; status.textContent = `Esta publicación ya existe: ${duplicate.title}.`; return; }
+    const raw = { id: `evt-local-${Date.now()}`, date: form.get('date'), time: form.get('time'), category: 'Noticia', actor: form.get('actor'), title: form.get('title'), summary: form.get('summary'), source: { label: form.get('sourceLabel'), url: form.get('sourceUrl'), previewText: form.get('previewText'), handle: form.get('handle'), tweetId, mediaType: form.get('mediaType'), thumbnail: form.get('thumbnail') } };
+    const item = normalizeEvent(raw);
+    if (!item) { $('autocomplete-status').textContent = 'No se pudieron validar los datos de esta publicación. Prueba con un enlace directo de X.'; return; }
+    events = sortEvents([item, ...events]); persist(); closeDialog(); $('year-filter').value = ''; $('month-filter').value = ''; $('category-filter').value = ''; $('search').value = ''; render(); document.getElementById(item.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   ['year-filter', 'month-filter', 'category-filter'].forEach((id) => $(id).addEventListener('change', render));
   $('search').addEventListener('input', render); $('previous').addEventListener('click', () => moveBy(-1)); $('next').addEventListener('click', () => moveBy(1));
   $('date-jump').addEventListener('change', (event) => { const target = document.getElementById(event.target.value); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('export-json').addEventListener('click', downloadJson); $('import-json').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', (event) => { const file = event.target.files && event.target.files[0]; if (file) importJson(file); event.target.value = ''; });
+  const menuToggle = $('menu-toggle'); const menuPanel = $('menu-panel');
+  function setMenu(open) { menuPanel.hidden = !open; menuToggle.setAttribute('aria-expanded', String(open)); menuToggle.setAttribute('aria-label', open ? 'Cerrar menú de filtros' : 'Abrir menú de filtros'); }
+  menuToggle.addEventListener('click', () => setMenu(menuPanel.hidden));
+  document.addEventListener('click', (event) => { if (!menuPanel.hidden && !menuPanel.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
+  menuPanel.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => { if (button.id !== 'import-json') setMenu(false); }));
+
 
   // El parseo Snowflake es local; la consulta a FxTwitter solo enriquece los metadatos.
   const xPattern = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/(video|photo)\/\d+)?/i;
@@ -180,22 +186,21 @@
   async function completeXLink(rawUrl, sequence) {
     const input = $('x-url'); const url = rawUrl.trim();
     if (!url) return;
+    currentXReady = false; currentXUrl = url; $('save-x-post').disabled = true;
     const match = xPattern.exec(url);
     if (!match) {
-      $('autocomplete-status').textContent = 'Enlace no reconocido como publicación de X. Se usará como fuente genérica; completa los campos manualmente.';
-      setField('sourceLabel', 'Fuente web');
-      if (validSourceUrl(url)) setField('sourceUrl', url);
-      previewForm(); return;
+      $('autocomplete-status').textContent = 'Enlace no válido. Pega una URL directa de X/Twitter con /status/ y el ID de la publicación.';
+      return;
     }
     const handle = match[1]; const tweetId = match[2]; const mediaType = (match[3] || 'none').toLowerCase();
     const canonicalUrl = `https://x.com/${handle}/status/${tweetId}`;
     const snowflake = snowflakeDateTime(tweetId);
     setField('handle', handle); setField('tweetId', tweetId); setField('mediaType', mediaType);
-    setField('date', snowflake.date); setField('time', snowflake.time); setField('actor', `@${handle}`);
+    setField('date', snowflake.date); setField('time', snowflake.time); setField('category', 'Noticia'); setField('actor', `@${handle}`);
     setField('title', `Publicación de @${handle}`); setField('summary', `Registro de una publicación de X de @${handle}.`);
     setField('sourceLabel', `X · @${handle}`); setField('sourceUrl', canonicalUrl);
     setField('previewText', `Texto de @${handle} no disponible todavía; puedes completarlo manualmente.`);
-    $('autocomplete-status').textContent = 'Enlace reconocido. Usuario, ID, fecha y hora completados sin red; buscando texto opcional…'; previewForm();
+    $('autocomplete-status').textContent = 'Enlace reconocido. Consultando texto y multimedia de la publicación…'; previewForm();
     const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 5000);
     try {
       const response = await fetch(`https://api.fxtwitter.com/${encodeURIComponent(handle)}/status/${encodeURIComponent(tweetId)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
@@ -212,20 +217,21 @@
       const created = Number(tweet?.created_timestamp);
       if (Number.isFinite(created) && created > 0) { const exact = dateTimeInSantiago(new Date(created * 1000)); setField('date', exact.date); setField('time', exact.time); }
       const metadata = extractMetadata(tweet); setField('mediaType', metadata.mediaType !== 'none' ? metadata.mediaType : mediaType); setField('thumbnail', metadata.thumbnail);
-      $('autocomplete-status').textContent = text ? 'Datos de publicación cargados. Revisa y edita el contenido antes de guardar.' : 'No se pudo traer el texto; complétalo a mano.';
+      $('autocomplete-status').textContent = text ? 'Publicación cargada. Revisa la vista previa y guarda.' : 'No se obtuvo el texto de X; se guardará el enlace con los datos básicos disponibles.';
       previewForm();
     } catch {
-      if (sequence === requestNumber && input.value.trim() === url) { $('autocomplete-status').textContent = 'No se pudo traer el texto; complétalo a mano. Fecha, hora, usuario e ID se obtuvieron sin red.'; previewForm(); }
-    } finally { clearTimeout(timeout); }
+      if (sequence === requestNumber && input.value.trim() === url) { $('autocomplete-status').textContent = 'FxTwitter no respondió. Se usarán los datos básicos extraídos del enlace; el texto y la multimedia podrían no estar disponibles.'; previewForm(); }
+    } finally { clearTimeout(timeout); if (sequence === requestNumber && input.value.trim() === url) { currentXReady = true; $('save-x-post').disabled = false; } }
   }
   $('x-url').addEventListener('input', (event) => {
     clearTimeout(autocompleteTimer); const sequence = ++requestNumber; const value = event.target.value;
+    currentXReady = false; currentXUrl = value.trim(); $('save-x-post').disabled = true; $('live-preview').replaceChildren();
     autocompleteTimer = setTimeout(() => completeXLink(value, sequence), 300);
   });
   $('x-url').addEventListener('paste', (event) => {
-    const pasted = event.clipboardData?.getData('text'); if (pasted) { clearTimeout(autocompleteTimer); const sequence = ++requestNumber; autocompleteTimer = setTimeout(() => completeXLink(pasted, sequence), 300); }
+    const pasted = event.clipboardData?.getData('text'); if (pasted) { clearTimeout(autocompleteTimer); const sequence = ++requestNumber; currentXReady = false; currentXUrl = pasted.trim(); $('save-x-post').disabled = true; autocompleteTimer = setTimeout(() => completeXLink(pasted, sequence), 300); }
   });
-  $('event-form').addEventListener('input', (event) => { if (event.target.id !== 'x-url') previewForm(); });
+
 
   fetch('data/events.json').then((response) => { if (!response.ok) throw new Error('No se pudo cargar events.json'); return response.json(); }).then((data) => {
     baseEvents = Array.isArray(data) ? data.map(normalizeEvent).filter(Boolean) : [];
