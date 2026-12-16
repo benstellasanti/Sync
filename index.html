@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8fafc">
+  <meta name="theme-color" content="#080d0b">
   <meta name="description" content="Línea de tiempo de noticias y declaraciones políticas de Chile.">
   <title>Cronología Chile</title>
   <link rel="stylesheet" href="styles.css">
@@ -11,9 +11,12 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="toolbar" aria-label="Controles de cronología">
+    <div class="toolbar" aria-label="Barra principal">
       <a class="brand" href="#inicio" aria-label="Cronología Chile, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>Cronología <b>Chile</b></span></a>
-      <div class="filters">
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Abrir menú de filtros" aria-expanded="false" aria-controls="menu-panel"><span></span><span></span><span></span></button>
+    </div>
+    <div id="menu-panel" class="menu-panel" hidden>
+      <div class="filters" aria-label="Filtros de publicaciones">
         <label class="sr-only" for="year-filter">Año</label>
         <select id="year-filter" aria-label="Filtrar por año"><option value="">Todos los años</option></select>
         <label class="sr-only" for="month-filter">Mes</label>
@@ -21,54 +24,40 @@
         <label class="sr-only" for="category-filter">Categoría</label>
         <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option><option>Declaración</option><option>Noticia</option><option>Proyecto de Ley</option></select>
         <label class="sr-only" for="search">Buscar</label>
-        <input id="search" type="search" placeholder="Buscar hitos…" autocomplete="off">
+        <input id="search" type="search" placeholder="Buscar publicaciones…" autocomplete="off">
       </div>
-      <button id="add-event" class="button primary" type="button">＋ <span>Agregar hito</span></button>
+      <div class="menu-navigation">
+        <button id="previous" class="button subtle" type="button">← Anterior</button>
+        <label class="sr-only" for="date-jump">Saltar a publicación</label>
+        <select id="date-jump" aria-label="Saltar a publicación"><option value="">Saltar a publicación</option></select>
+        <button id="next" class="button subtle" type="button">Siguiente →</button>
+      </div>
+      <div class="history-actions" aria-label="Administrar historial">
+        <button id="export-json" class="button subtle" type="button">Exportar historial JSON</button>
+        <button id="import-json" class="button subtle" type="button">Restaurar historial JSON</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </div>
     </div>
   </header>
 
   <main id="inicio" class="page">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">ARCHIVO CÍVICO · CHILE</p>
-      <h1 id="page-title">Cronología política</h1>
-      <p class="lead">Un registro claro y ordenado de hitos públicos.</p>
-    </section>
-    <section class="jump-panel" aria-label="Navegación entre hitos">
-      <button id="previous" class="button subtle" type="button" aria-label="Paso anterior">← <span>Paso anterior</span></button>
-      <label class="sr-only" for="date-jump">Saltar a fecha clave</label>
-      <select id="date-jump" aria-label="Saltar a fecha clave"><option value="">Saltar a fecha clave</option></select>
-      <button id="next" class="button subtle" type="button" aria-label="Siguiente paso"><span>Siguiente paso</span> →</button>
-    </section>
-    <p id="status" class="status" role="status" aria-live="polite">Cargando hitos…</p>
     <section id="timeline" class="timeline" aria-label="Línea de tiempo"></section>
-    <section class="history-actions" aria-label="Administrar historial">
-      <button id="export-json" class="button subtle" type="button">Exportar historial JSON</button>
-      <button id="import-json" class="button subtle" type="button">Restaurar historial JSON</button>
-      <input id="import-file" type="file" accept="application/json,.json" hidden>
-    </section>
-    <footer>Los hitos locales se guardan en este dispositivo. Verifica siempre la fuente original.</footer>
+    <footer>Las publicaciones se guardan en este dispositivo. Verifica siempre la fuente original.</footer>
   </main>
+  <button id="add-event" class="floating-add" type="button" aria-label="Agregar publicación de X" title="Agregar publicación">+</button>
 
   <dialog id="event-dialog" aria-labelledby="dialog-title">
     <form id="event-form" method="dialog">
-      <div class="dialog-heading"><div><p class="eyebrow">NUEVO REGISTRO</p><h2 id="dialog-title">Agregar hito</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
-      <div class="form-grid">
-        <label class="wide">Pegar enlace de X<input id="x-url" name="xUrl" type="url" inputmode="url" placeholder="https://x.com/usuario/status/…" autocomplete="off"></label>
-        <p id="autocomplete-status" class="autocomplete-status wide" role="status" aria-live="polite">Pega un enlace de X para completar los datos automáticamente. También puedes usar una fuente genérica.</p>
-        <label>Fecha<input name="date" type="date" required></label>
-        <label>Hora<input name="time" type="time" value="12:00" required></label>
-        <label>Categoría<select name="category" required><option>Declaración</option><option>Noticia</option><option>Proyecto de Ley</option></select></label>
-        <label>Actor<input name="actor" maxlength="100" required placeholder="Ej. Ministerio X"></label>
-        <label class="wide">Titular<input name="title" maxlength="160" required></label>
-        <label class="wide">Resumen<textarea name="summary" rows="3" maxlength="500" required></textarea></label>
-        <label>Fuente (nombre)<input name="sourceLabel" maxlength="100" required placeholder="Ej. Sitio institucional"></label>
-        <label>URL de fuente<input name="sourceUrl" type="url" required placeholder="https://…"></label>
-        <label class="wide">Vista previa<textarea name="previewText" rows="2" maxlength="240" required></textarea></label>
-        <div id="live-preview" class="live-preview wide" aria-label="Vista previa del hito"></div>
-      </div>
+      <div class="dialog-heading"><div><p class="eyebrow">NUEVA PUBLICACIÓN</p><h2 id="dialog-title">Agregar desde X</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
+      <label class="x-link-label" for="x-url">Enlace de la publicación</label>
+      <input id="x-url" name="xUrl" type="url" inputmode="url" placeholder="https://x.com/usuario/status/…" autocomplete="off" required>
+      <p id="autocomplete-status" class="autocomplete-status" role="status" aria-live="polite">Pega un enlace de X/Twitter. Se intentará completar automáticamente el contenido y los archivos multimedia.</p>
+      <div id="live-preview" class="live-preview" aria-label="Vista previa de la publicación"></div>
+      <input name="date" type="hidden"><input name="time" type="hidden"><input name="category" type="hidden" value="Noticia">
+      <input name="actor" type="hidden"><input name="title" type="hidden"><input name="summary" type="hidden">
+      <input name="sourceLabel" type="hidden"><input name="sourceUrl" type="hidden"><input name="previewText" type="hidden">
       <input name="handle" type="hidden"><input name="tweetId" type="hidden"><input name="mediaType" type="hidden" value="none"><input name="thumbnail" type="hidden">
-      <p class="form-note">Comprueba que la información y el enlace sean correctos antes de guardar.</p>
-      <div class="dialog-actions"><button id="cancel-dialog" class="button subtle" type="button">Cancelar</button><button class="button primary" type="submit">Guardar hito</button></div>
+      <div class="dialog-actions"><button id="cancel-dialog" class="button subtle" type="button">Cancelar</button><button id="save-x-post" class="button primary" type="submit">Guardar publicación</button></div>
     </form>
   </dialog>
 </body>
