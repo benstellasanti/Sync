@@ -4,61 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d0b">
-  <meta name="description" content="Línea de tiempo de noticias y declaraciones políticas de Chile.">
-  <title>Cronología Chile</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <title>Radio Collector</title>
+  <style>
+    :root{color-scheme:dark;background:#080d0b;color:#c6f7d2;font:16px system-ui}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    main{width:min(620px,100%);padding:28px;border:1px solid #294333;border-radius:16px;background:#101a15}
+    h1{margin:0 0 8px;color:#42ed82}p,li{line-height:1.65;color:#a8cdb3}code{color:#42ed82;background:#0b130e;padding:3px 6px;border-radius:5px}
+    pre{padding:14px;border-radius:10px;background:#080d0b;color:#c6f7d2;overflow:auto}
+    a{color:#42ed82}
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="toolbar" aria-label="Barra principal">
-      <a class="brand" href="#inicio" aria-label="Cronología Chile, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>Cronología <b>Chile</b></span></a>
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Abrir menú de filtros" aria-expanded="false" aria-controls="menu-panel"><span></span><span></span><span></span></button>
-    </div>
-    <div id="menu-panel" class="menu-panel" hidden>
-      <div class="filters" aria-label="Filtros de publicaciones">
-        <label class="sr-only" for="year-filter">Año</label>
-        <select id="year-filter" aria-label="Filtrar por año"><option value="">Todos los años</option></select>
-        <label class="sr-only" for="month-filter">Mes</label>
-        <select id="month-filter" aria-label="Filtrar por mes"><option value="">Todos los meses</option></select>
-        <label class="sr-only" for="category-filter">Categoría</label>
-        <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option><option>Declaración</option><option>Noticia</option><option>Proyecto de Ley</option></select>
-        <label class="sr-only" for="search">Buscar</label>
-        <input id="search" type="search" placeholder="Buscar publicaciones…" autocomplete="off">
-      </div>
-      <div class="menu-navigation">
-        <button id="previous" class="button subtle" type="button">← Anterior</button>
-        <label class="sr-only" for="date-jump">Saltar a publicación</label>
-        <select id="date-jump" aria-label="Saltar a publicación"><option value="">Saltar a publicación</option></select>
-        <button id="next" class="button subtle" type="button">Siguiente →</button>
-      </div>
-      <div class="history-actions" aria-label="Administrar historial">
-        <button id="export-json" class="button subtle" type="button">Exportar historial JSON</button>
-        <button id="import-json" class="button subtle" type="button">Restaurar historial JSON</button>
-        <input id="import-file" type="file" accept="application/json,.json" hidden>
-      </div>
-    </div>
-  </header>
-
-  <main id="inicio" class="page">
-    <section id="timeline" class="timeline" aria-label="Línea de tiempo"></section>
-    <footer>Las publicaciones se guardan en este dispositivo. Verifica siempre la fuente original.</footer>
-  </main>
-  <button id="add-event" class="floating-add" type="button" aria-label="Agregar publicación de X" title="Agregar publicación">+</button>
-
-  <dialog id="event-dialog" aria-labelledby="dialog-title">
-    <form id="event-form" method="dialog">
-      <div class="dialog-heading"><div><p class="eyebrow">NUEVA PUBLICACIÓN</p><h2 id="dialog-title">Agregar desde X</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Cerrar">×</button></div>
-      <label class="x-link-label" for="x-url">Enlace de la publicación</label>
-      <input id="x-url" name="xUrl" type="url" inputmode="url" placeholder="https://x.com/usuario/status/…" autocomplete="off" required>
-      <p id="autocomplete-status" class="autocomplete-status" role="status" aria-live="polite">Pega un enlace de X/Twitter. Se intentará completar automáticamente el contenido y los archivos multimedia.</p>
-      <div id="live-preview" class="live-preview" aria-label="Vista previa de la publicación"></div>
-      <input name="date" type="hidden"><input name="time" type="hidden"><input name="category" type="hidden" value="Noticia">
-      <input name="actor" type="hidden"><input name="title" type="hidden"><input name="summary" type="hidden">
-      <input name="sourceLabel" type="hidden"><input name="sourceUrl" type="hidden"><input name="previewText" type="hidden">
-      <input name="handle" type="hidden"><input name="tweetId" type="hidden"><input name="mediaType" type="hidden" value="none"><input name="thumbnail" type="hidden">
-      <div class="dialog-actions"><button id="cancel-dialog" class="button subtle" type="button">Cancelar</button><button id="save-x-post" class="button primary" type="submit">Guardar publicación</button></div>
-    </form>
-  </dialog>
+<main>
+  <h1>Radio Collector</h1>
+  <p>Recolector local de emisoras Online Radio Box y favoritos GPX de OsmAnd.</p>
+  <p>Esta aplicación necesita ejecutar el servidor Python en tu propio Termux o Linux. GitHub Pages solo publica archivos estáticos y no puede ejecutar <code>app.py</code>.</p>
+  <h2>Iniciar en Termux / Linux</h2>
+  <pre>cd ~/Sync
+python app.py</pre>
+  <p>Luego abre <code>http://127.0.0.1:8080</code> en el navegador del mismo dispositivo.</p>
+  <p>La base de datos se crea automáticamente como <code>radios_db.json</code> junto a <code>app.py</code>.</p>
+  <p>Consulta el <a href="https://github.com/benstellasanti/Sync/blob/main/README.md">README</a> para más instrucciones.</p>
+</main>
 </body>
 </html>
