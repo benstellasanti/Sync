@@ -113,7 +113,67 @@ function render(){
 $('filter').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{if(radios.length&&confirm('¿Vaciar todas las emisoras guardadas en este navegador?')){radios=[];pointsGroups=[];save();say('Catálogo vacío.');}});
 function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');const desc=r.descripcion;const u=desc.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(u)r.url_radiobox=u[0].replace(/[.,);]+$/,'');const fm=desc.match(/(\d+(?:[.,]\d+)?)\s*(MHz|kHz)\s*(FM|AM)?/i);if(fm)r.frecuencia=fm[1]+' '+fm[2].toUpperCase()+(fm[3]?' '+fm[3].toUpperCase():'');if(r.nombre)addRadio(r);});const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
+
+function parseCsvRows(text){
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(cell);cell='';}
+  else if(ch==='\\n'){row.push(cell.replace(/\\r$/,''));rows.push(row);row=[];cell='';}
+  else cell+=ch;
+ }
+ if(cell.length||row.length){row.push(cell.replace(/\\r$/,''));rows.push(row);}
+ return rows.filter(r=>r.some(v=>clean(v)));
+}
+function normalizeImported(record){
+ const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');
+ fields.forEach(k=>{if(record[k]!==undefined&&record[k]!==null)r[k]=record[k];});
+ r.nombre=clean(r.nombre);if(!r.nombre)return null;
+ ['estado','ciudad','subgrupo','frecuencia','direccion','telefono','email','facebook','twitter','sitio_web','url_radiobox','descripcion','lat','lon','ele','fecha'].forEach(k=>r[k]=clean(r[k]));
+ if(!Array.isArray(r.estilos))r.estilos=clean(r.estilos).split(/[;,|]/).map(clean).filter(Boolean);
+ r.sitio_web=normUrl(r.sitio_web);r.facebook=normUrl(r.facebook);r.twitter=normUrl(r.twitter);r.url_radiobox=normUrl(r.url_radiobox);
+ r.id=clean(r.id)||('radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7));
+ if(!r.subgrupo)r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');
+ return r;
+}
+function mergeImported(records){
+ let added=0,updated=0,skipped=0;
+ records.forEach(source=>{
+  const r=normalizeImported(source);if(!r){skipped++;return;}
+  const existing=radios.find(x=>(r.url_radiobox&&x.url_radiobox&&r.url_radiobox.toLowerCase()===x.url_radiobox.toLowerCase())||(!r.url_radiobox&&!x.url_radiobox&&clean(x.nombre).toLowerCase()===r.nombre.toLowerCase()&&clean(x.ciudad).toLowerCase()===r.ciudad.toLowerCase()));
+  if(!existing){radios.push(r);added++;return;}
+  let changed=false;
+  fields.forEach(k=>{
+   const empty=existing[k]===undefined||existing[k]===null||existing[k]===''||(Array.isArray(existing[k])&&!existing[k].length);
+   const incoming=r[k];
+   if(empty&&incoming!==''&&incoming!==undefined&&incoming!==null&&(!Array.isArray(incoming)||incoming.length)){existing[k]=incoming;changed=true;}
+  });
+  if(changed)updated++;else skipped++;
+ });
+ return {added,updated,skipped};
+}
 $('gpxFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const before=radios.length;parseGpx(await f.text());save();say('GPX importado. Nuevas emisoras: '+(radios.length-before));}catch(err){say(err.message,true);}e.target.value='';});
+$('dataFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const raw=await file.text();let records=[];
+  if(/\.json$/i.test(file.name)||/^\s*[\[{]/.test(raw)){
+   const data=JSON.parse(raw);records=Array.isArray(data)?data:(Array.isArray(data.radios)?data.radios:null);
+   if(!records)throw Error('El JSON no contiene una lista de emisoras reconocida.');
+   if(Array.isArray(data.points_groups))pointsGroups.push(...data.points_groups);
+  }else{
+   const rows=parseCsvRows(raw.replace(/^\uFEFF/,''));
+   if(rows.length<2)throw Error('El CSV no contiene registros.');
+   const headers=rows.shift().map(h=>clean(h).toLowerCase());
+   records=rows.map(row=>{const obj={};headers.forEach((h,i)=>{if(fields.includes(h))obj[h]=row[i]??'';});return obj;});
+  }
+  const result=mergeImported(records);save();
+  say('Importación completada. Nuevas: '+result.added+'. Actualizadas: '+result.updated+'. Sin cambios/omitidas: '+result.skipped+'.');
+ }catch(err){say('No se pudo importar el archivo: '+err.message,true);}
+ e.target.value='';
+});
+
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 const US_STATES=['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming','District of Columbia'];
 async function geocodeAddress(address,state){
