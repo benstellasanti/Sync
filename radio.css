@@ -26,3 +26,18 @@
 .hierarchy-city .station{margin:7px 0 0}
 .hierarchy-fields{margin-top:8px}
 .hierarchy-fields label{margin-top:10px}
+
+/* Vista de carpetas desplegables: estado > ciudad > emisora */
+.tree-folder{min-width:0}
+.tree-state{border:1px solid var(--line);border-radius:11px;margin:9px 0;overflow:hidden;background:#0c1510}
+.tree-summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;user-select:none;padding:12px}
+.tree-summary::-webkit-details-marker{display:none}
+.tree-summary::before{content:'▸';color:var(--green);font-size:14px;transition:transform .15s}
+.tree-folder[open]>.tree-summary::before{transform:rotate(90deg)}
+.tree-state-summary{font-weight:750;color:var(--green);background:#12251a}
+.tree-city{margin:8px 10px 10px 18px;border-left:2px solid #34513d}
+.tree-city-summary{font-weight:650;color:#c8e8d0;padding:10px 12px}
+.tree-icon{font-size:16px;flex:0 0 auto}
+.tree-count{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400}
+.tree-stations{padding:0 8px 9px 16px}
+.tree-stations .station{margin:6px 0;background:#101a15}
