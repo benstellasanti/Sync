@@ -63,15 +63,24 @@ function render(){
   el.append(info,del);parent.append(el);
  };
  groups.forEach((cities,state)=>{
-  const stateBox=document.createElement('section');stateBox.className='hierarchy-state';
-  const stateTitle=document.createElement('h3');stateTitle.className='hierarchy-title';stateTitle.textContent=state;stateBox.append(stateTitle);
+  const stateFolder=document.createElement('details');stateFolder.className='tree-folder tree-state';stateFolder.open=true;
+  const stateSummary=document.createElement('summary');stateSummary.className='tree-summary tree-state-summary';
+  const stateIcon=document.createElement('span');stateIcon.className='tree-icon';stateIcon.textContent='📁';
+  const stateName=document.createElement('span');stateName.textContent=state;
+  const stateCount=document.createElement('span');stateCount.className='tree-count';stateCount.textContent=[...cities.values()].reduce((n,items)=>n+items.length,0)+' emisoras';
+  stateSummary.append(stateIcon,stateName,stateCount);stateFolder.append(stateSummary);
   cities.forEach((stations,city)=>{
-   const cityBox=document.createElement('div');cityBox.className='hierarchy-city';
-   const cityTitle=document.createElement('h4');cityTitle.className='hierarchy-subtitle';cityTitle.textContent=city;cityBox.append(cityTitle);
-   stations.sort((a,b)=>clean(a.nombre).localeCompare(clean(b.nombre),'es')).forEach(r=>addStation(r,cityBox));
-   stateBox.append(cityBox);
+   const cityFolder=document.createElement('details');cityFolder.className='tree-folder tree-city';
+   const citySummary=document.createElement('summary');citySummary.className='tree-summary tree-city-summary';
+   const cityIcon=document.createElement('span');cityIcon.className='tree-icon';cityIcon.textContent='📁';
+   const cityName=document.createElement('span');cityName.textContent=city;
+   const cityCount=document.createElement('span');cityCount.className='tree-count';cityCount.textContent=stations.length+' emisora'+(stations.length===1?'':'s');
+   citySummary.append(cityIcon,cityName,cityCount);cityFolder.append(citySummary);
+   const stationList=document.createElement('div');stationList.className='tree-stations';
+   stations.sort((a,b)=>clean(a.nombre).localeCompare(clean(b.nombre),'es')).forEach(r=>addStation(r,stationList));
+   cityFolder.append(stationList);stateFolder.append(cityFolder);
   });
-  root.append(stateBox);
+  root.append(stateFolder);
  });
 }
 $('filter').addEventListener('input',render);
