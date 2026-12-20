@@ -23,7 +23,7 @@ Detén el servidor con `Ctrl+C`.
 1. **Importar GPX:** selecciona un archivo `.gpx` exportado desde OsmAnd. Se leen los waypoints, coordenadas, elevación, fecha, descripción y tipo/subgrupo. También se conservan los grupos de `osmand:points_groups`.
 2. **Online Radio Box:** pega el texto copiado de la ficha. Estado, ciudad, latitud y longitud se pueden completar manualmente.
 3. La lista se ordena por **estado → ciudad → nombre**. Puedes borrar una emisora o vaciar la lista (con confirmación).
-4. Exporta el acumulado a GPX OsmAnd, CSV UTF-8, JSON jerárquico estado/ciudad o M3U.
+4. Exporta el acumulado a GPX OsmAnd, CSV UTF-8, JSON jerárquico estado/ciudad o M3U. El M3U usa la URL de la ficha de RadioBox disponible en los datos; no equivale a una URL directa de streaming.
 
 ## Persistencia y duplicados
 
