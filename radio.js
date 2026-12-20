@@ -25,9 +25,10 @@ function parseText(raw){
  const m=inline.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(m)r.url_radiobox=m[0].replace(/[.,);]+$/,'');
  const listen=inline.match(/Escuchar\s+(.+?)\s+-\s+(https?:\/\/\S+)/i);if(listen)r.nombre=r.nombre||clean(listen[1]);
  r.direccion=r.direccion||'';
- const addr=r.direccion.match(/,\s*([^,]+),\s*([A-Z]{2})\s+\d{5}/);if(addr)r.estado=addr[2];
+ const addr=r.direccion.match(/,\\s*([A-Z]{2})\\s+\\d{5}(?:-\\d{4})?\\b/i);
+ if(addr){const codes={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia'};const code=addr[1].toUpperCase();r.estado=codes[code]||code;}
  const state=$('state').value.trim(),city=$('city').value.trim();if(state)r.estado=state;if(city)r.ciudad=city;r.lat=$('lat').value.trim();r.lon=$('lon').value.trim();
- r.descripcion=lines.filter(x=>!ignored.test(x)&&!Object.keys(labels).includes(x.toLowerCase())).slice(-2).join(' ');
+ r.descripcion=lines.filter(x=>!ignored.test(x)&&!/^los estilos:/i.test(x)&&!/^escuchar\\b/i.test(x)&&!Object.keys(labels).includes(x.toLowerCase())&&!/^\\d+$/.test(x)&&!/^https?:\\/\\//i.test(x)).slice(-1).join(' ');
  r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
  return r;
 }
