@@ -174,7 +174,7 @@ def hierarchical(radios):
     return out
 
 def export_gpx(d):
-    root = ET.Element("gpx",{"version":"1.1","creator":"Radio Collector","xmlns":"http://www.topografix.com/GPX/1/1","xmlns:osmand":OSMAND_NS})
+    root = ET.Element("gpx",{"version":"1.1","creator":"Radio Collector","xmlns":"http://www.topografix.com/GPX/1/1"})
     ET.SubElement(ET.SubElement(root,"metadata"),"name").text = "radios_db"
     for r in ordered(d["radios"]):
         attrs = {}
