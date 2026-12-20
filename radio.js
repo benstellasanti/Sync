@@ -5,7 +5,7 @@ const KEY = 'radio-collector-db-v1';
 const SELECTION_KEY = 'radio-collector-last-selection-v1';
 let radios = [], pointsGroups = [];
 const fields = ['id','nombre','estado','ciudad','subgrupo','frecuencia','estilos','direccion','telefono','email','facebook','twitter','sitio_web','url_radiobox','lat','lon','ele','fecha','descripcion'];
-const clean = s => String(s || '').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
+const clean = s => String(s || '') .replace(/&nbsp;/gi,' ').replace(/&#91;/gi,'[').replace(/&#93;/gi,']').replace(/\s+/g,' ').trim();
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const normUrl = s => { s=clean(s); return s && !/^https?:\/\//i.test(s) ? 'https://' + s : s; };
 let cityCatalog={};
