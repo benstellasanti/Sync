@@ -56,3 +56,6 @@
 
 .import-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.file-button{display:inline-block}
 @media(max-width:520px){.import-actions{width:100%;justify-content:flex-start}.section-head{flex-wrap:wrap}}
+
+.copy-link{display:inline-block;align-self:flex-start;margin-top:3px;border:1px solid #34513d;border-radius:7px;background:#15251b;color:var(--green);padding:7px 10px;font-size:12px;font-weight:650;cursor:pointer}.copy-link:active{background:#1c6337}
+.import-actions{align-items:center}
