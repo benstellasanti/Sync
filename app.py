@@ -86,7 +86,7 @@ def parse_gpx(raw):
         p = [x for x in r["subgrupo"].split("/") if x]
         if p:
             r["estado"] = p[0]
-            if len(p) >= 2: r["ciudad"] = p[1] if len(p) >= 3 else p[-1]
+            if len(p) >= 2: r["ciudad"] = p[-1]
         parse_desc(r["descripcion"], r)
         if r["nombre"]: radios.append(r)
     return radios, list(groups.values())
@@ -96,7 +96,7 @@ def parse_text(data):
     r = dict(BLANK); r["id"] = str(uuid.uuid4())
     for k in ("estado","ciudad"): r[k] = clean(data.get(k))
     r["lat"], r["lon"] = coord(data.get("lat")), coord(data.get("lon"))
-    noise = {"atrás","atras","info","los escuchantes","favoritos","e-mail","email","facebook","dirección","direccion","número de teléfono","numero de telefono","sitio web"}
+    noise = {"atrás","atras","info","los escuchantes","favoritos"}
     useful, seen = [], set()
     for line in lines:
         m = re.match(r"Escuchar\s+(.+?)\s+-\s+(https?://\S+)", line, re.I)
@@ -129,7 +129,7 @@ def parse_text(data):
     for x in useful:
         if x == r["nombre"] or x.lower().startswith(("los estilos:","estilos:")): continue
         if re.search(r"https?://",x) or frequency(x) or x in (r["direccion"],r["telefono"],r["email"],r["sitio_web"],r["facebook"]): continue
-        if x.isdigit() or x.lower() in noise: continue
+        if x.isdigit() or x.lower() in noise or x.lower().rstrip(":") in labels: continue
         prose.append(x)
     r["descripcion"] = clean(" ".join(prose))
     if not r["nombre"]: raise ValueError("No se pudo detectar el nombre de la emisora.")
