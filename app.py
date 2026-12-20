@@ -55,7 +55,7 @@ def parse_desc(desc, r):
         low = line.lower().rstrip(":")
         if low in labels and i+1 < len(lines) and not r[labels[low]]:
             k = labels[low]; r[k] = url(lines[i+1]) if k == "sitio_web" else lines[i+1]
-        inline = re.match(r"^(direcci[oó]n|tel[eé]fono|email|e-mail|facebook|sitio web)\\s*:\\s*(.+)$", line, re.I)
+        inline = re.match(r"^(direcci[oó]n|tel[eé]fono|email|e-mail|facebook|sitio web)\s*:\s*(.+)$", line, re.I)
         if inline:
             k = labels[inline.group(1).lower()]
             if not r[k]: r[k] = url(inline.group(2)) if k in ("sitio_web","facebook") else inline.group(2)
