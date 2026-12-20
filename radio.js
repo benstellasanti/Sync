@@ -84,6 +84,7 @@ function render(){
   const details=document.createElement('div');details.className='station-details';
   const addDetail=(label,value,url)=>{if(!value)return;const row=document.createElement('div');row.className='station-detail'+(url?' station-link-detail':'');const key=document.createElement('span');key.className='detail-label';key.textContent=label+':';const val=url?document.createElement('a'):document.createElement('span');val.className='detail-value';val.textContent=value;if(url){val.href=url;val.target='_blank';val.rel='noopener noreferrer';}row.append(key,val);details.append(row);};
   addDetail('Frecuencia',r.frecuencia);addDetail('Estilo',(r.estilos||[]).join(', '));addDetail('Dirección',r.direccion);addDetail('Teléfono',r.telefono,r.telefono?'tel:'+r.telefono:'');addDetail('E-mail',r.email,r.email?'mailto:'+r.email:'');addDetail('Sitio web',r.sitio_web,normUrl(r.sitio_web));addDetail('Facebook',r.facebook,normUrl(r.facebook));addDetail('Twitter',r.twitter,normUrl(r.twitter));addDetail('Escuchar online',r.url_radiobox,r.url_radiobox);
+  if(r.url_radiobox){const copy=document.createElement('button');copy.type='button';copy.className='copy-link';copy.textContent='Copiar enlace RadioBox';copy.addEventListener('click',async()=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(r.url_radiobox);else{const temp=document.createElement('textarea');temp.value=r.url_radiobox;temp.style.position='fixed';temp.style.opacity='0';document.body.append(temp);temp.select();const ok=document.execCommand('copy');temp.remove();if(!ok)throw Error('El navegador no permitió copiar.');}copy.textContent='Enlace copiado';setTimeout(()=>copy.textContent='Copiar enlace RadioBox',1800);}catch(err){say('No se pudo copiar el enlace: '+err.message,true);}});details.append(copy);}
   if(r.descripcion){const p=document.createElement('div');p.className='station-detail station-description';const key=document.createElement('span');key.className='detail-label';key.textContent='Descripción:';const val=document.createElement('span');val.className='detail-value';val.textContent=r.descripcion;p.append(key,val);details.append(p);}
   if(details.childNodes.length)info.append(details);
   const del=document.createElement('button');del.textContent='Eliminar';del.className='station-delete';del.addEventListener('click',()=>{radios=radios.filter(x=>x.id!==r.id);save();});
@@ -110,6 +111,7 @@ function render(){
   root.append(stateFolder);
  });
 }
+$('formatCatalog').addEventListener('click',formatCatalog);
 $('filter').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{if(radios.length&&confirm('¿Vaciar todas las emisoras guardadas en este navegador?')){radios=[];pointsGroups=[];save();say('Catálogo vacío.');}});
 function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');const desc=r.descripcion;const u=desc.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(u)r.url_radiobox=u[0].replace(/[.,);]+$/,'');const fm=desc.match(/(\d+(?:[.,]\d+)?)\s*(MHz|kHz)\s*(FM|AM)?/i);if(fm)r.frecuencia=fm[1]+' '+fm[2].toUpperCase()+(fm[3]?' '+fm[3].toUpperCase():'');if(r.nombre)out.push(r);});mergeImported(out);const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
@@ -136,6 +138,31 @@ function normalizeImported(record){
  r.id=clean(r.id)||('radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7));
  if(!r.subgrupo)r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');
  return r;
+}
+function formatCatalog(){
+ let changed=0;
+ radios.forEach(r=>{
+  const before=JSON.stringify(r);
+  fields.forEach(k=>{if(r[k]===undefined||r[k]===null)r[k]=k==='estilos'?[]:'';});
+  r.nombre=clean(r.nombre);
+  ['estado','ciudad','subgrupo','frecuencia','direccion','telefono','email','facebook','twitter','sitio_web','url_radiobox','descripcion','lat','lon','ele','fecha'].forEach(k=>r[k]=clean(r[k]));
+  if(!Array.isArray(r.estilos))r.estilos=clean(r.estilos).split(/[;,|]/).map(clean).filter(Boolean);
+  const parts=clean(r.descripcion).split(/\s+\|\s+/).map(clean).filter(Boolean);
+  parts.forEach(part=>{
+   if(!r.frecuencia&&/\b\d+(?:[.,]\d+)?\s*(?:MHz|kHz)\b/i.test(part))r.frecuencia=part;
+   if(!r.url_radiobox&&/onlineradiobox\.com\//i.test(part))r.url_radiobox=part;
+   if(!r.facebook&&/facebook\.com\//i.test(part))r.facebook=part;
+   if(!r.twitter&&/(?:twitter|x)\.com\//i.test(part))r.twitter=part;
+   if(!r.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part))r.email=part;
+   if(!r.telefono&&/^\+?\d[\d ()-]{6,}$/.test(part))r.telefono=part;
+   if(!r.sitio_web&&/^https?:\/\//i.test(part)&&!/(?:onlineradiobox|facebook|twitter|x)\.com\//i.test(part))r.sitio_web=part;
+  });
+  r.sitio_web=normUrl(r.sitio_web);r.facebook=normUrl(r.facebook);r.twitter=normUrl(r.twitter);r.url_radiobox=normUrl(r.url_radiobox);
+  if(!r.subgrupo)r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');
+  if(JSON.stringify(r)!==before)changed++;
+ });
+ save();
+ say('Catálogo formateado. Registros revisados: '+radios.length+'. Registros normalizados: '+changed+'. Enlaces preparados para abrir.');
 }
 function mergeImported(records){
  let added=0,updated=0,skipped=0;
