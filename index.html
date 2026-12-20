@@ -18,6 +18,10 @@
     <p class="muted">Copia la ficha completa de Online Radio Box y pégala aquí. Identificamos automáticamente emisora, ubicación y datos de contacto.</p>
     <label for="paste">Ficha de la emisora</label>
     <textarea id="paste" rows="9" placeholder="Pega aquí el contenido de Online Radio Box..."></textarea>
+    <div class="grid hierarchy-fields">
+      <div><label for="level1">Primer nivel · Estado</label><input id="level1" placeholder="Ej.: ALABAMA"></div>
+      <div><label for="level2">Segundo nivel · Ciudad</label><input id="level2" placeholder="Ej.: ALBERTVILLE"></div>
+    </div>
     <button id="add" type="button" class="primary">＋ Agregar emisora</button>
     <p id="message" class="message" aria-live="polite"></p>
   </section>
@@ -40,6 +44,6 @@
   </section>
   <footer>Los datos se guardan en este navegador. Exporta periódicamente un GPX o JSON como respaldo.</footer>
 </main>
-<script src="radio.js?v=gpx-hierarchy2"></script>
+<script src="radio.js?v=hierarchy-fields1"></script>
 </body>
 </html>
