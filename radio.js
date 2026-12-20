@@ -8,6 +8,13 @@ const fields = ['id','nombre','estado','ciudad','subgrupo','frecuencia','estilos
 const clean = s => String(s || '') .replace(/&nbsp;/gi,' ').replace(/&#91;/gi,'[').replace(/&#93;/gi,']').replace(/\s+/g,' ').trim();
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const normUrl = s => { s=clean(s); return s && !/^https?:\/\//i.test(s) ? 'https://' + s : s; };
+function extractRadioBoxUrl(...values){
+ for(const value of values){
+  const matches=String(value||'').match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[A-Za-z0-9._~%/-]*/ig)||[];
+  if(matches.length){let url=matches[0].replace(/[.,;)\]]+$/,'');if(!url.endsWith('/'))url+='/';return url;}
+ }
+ return '';
+}
 let cityCatalog={};
 function stateKey(value){const v=clean(value).toLocaleLowerCase('en-US');return Object.keys(cityCatalog).find(k=>k.toLocaleLowerCase('en-US')===v)||'';}
 function setCityOptions(state,clear,selectedValue){const select=$('level2');if(!select)return;const key=stateKey(state);select.innerHTML='';const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=key?'Selecciona una ciudad de '+key:'Selecciona primero un estado…';select.append(placeholder);(cityCatalog[key]||[]).forEach(city=>{const option=document.createElement('option');option.value=city.toUpperCase();option.textContent=city.toUpperCase();select.append(option);});select.disabled=!key;if(clear)select.value='';else if(selectedValue){const wanted=clean(selectedValue).toLocaleLowerCase('en-US');let match=[...select.options].find(option=>option.value&&option.value.toLocaleLowerCase('en-US')===wanted);if(!match){match=document.createElement('option');match.value=clean(selectedValue).toUpperCase();match.textContent=clean(selectedValue).toUpperCase()+' (detectada)';select.append(match);}select.value=match.value;}}
@@ -175,7 +182,7 @@ function parseLegacyDescription(r){
   if(!r.sitio_web&&/^https?:\/\//i.test(part)&&!/(?:onlineradiobox|facebook|twitter|x)\.com\//i.test(part))r.sitio_web=part;
   if(!r.direccion&&/\d+.*(?:,|\b(?:street|st|road|rd|hwy|highway|avenue|ave|blvd|drive|dr)\b)/i.test(part)&&!/^https?:/i.test(part))r.direccion=part;
  });
- const online=raw.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s|]+/i);if(!r.url_radiobox&&online)r.url_radiobox=online[0].replace(/[.,);]+$/,'');
+ const online=extractRadioBoxUrl(r.url_radiobox,raw);r.url_radiobox=online;
  const phone=raw.match(/\+?\d[\d ()-]{7,}\d/);if(!r.telefono&&phone)r.telefono=phone[0];
  const address=raw.match(/\d{1,6}\s+[^|\n,]+(?:,\s*[^|\n,]+){1,3}(?:,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?/i);
  if(!r.direccion&&address)r.direccion=clean(address[0]);
@@ -199,9 +206,10 @@ function formatCatalog(){
 }
 function osmandDescription(r){
  const value=(v,fallback)=>clean(v)||fallback;
+ const onlineUrl=extractRadioBoxUrl(r.url_radiobox,r.descripcion);
  return [
   'Escuchar online:',
-  value(r.url_radiobox,'[sin enlace]'),
+  value(onlineUrl,'[sin enlace]'),
   '',
   'Nombre: '+value(r.nombre,'[sin nombre]'),
   'Frecuencia: '+value(r.frecuencia,'[sin frecuencia]'),
@@ -322,7 +330,7 @@ function gpx(){
   if(r.fecha)s+='<time>'+esc(r.fecha)+'</time>';
   s+='<name>'+esc(r.nombre)+'</name>';
   if(type)s+='<type>'+esc(type)+'</type>';
-  const listenUrl=normUrl(r.url_radiobox);
+  const listenUrl=extractRadioBoxUrl(r.url_radiobox,r.descripcion);
   if(/^https?:\/\//i.test(listenUrl))s+='<link href="'+esc(listenUrl)+'"><text>Escuchar online</text></link>';
   const desc=osmandDescription(r);
   s+='<desc>'+esc(desc)+'</desc>';
