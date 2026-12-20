@@ -27,7 +27,7 @@
     <p id="message" class="message" aria-live="polite"></p>
   </section>
   <section class="panel">
-    <div class="section-head"><div><h2>Importar y mezclar archivos</h2><p class="muted">Agrega datos desde GPX, JSON o CSV sin borrar tu catálogo actual.</p></div><div class="import-actions"><label class="file-button">Importar GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml"></label><label class="file-button">Importar JSON / CSV<input id="dataFile" type="file" accept=".json,.csv,application/json,text/csv"></label></div></div>
+    <div class="section-head"><div><h2>Importar y mezclar archivos</h2><p class="muted">Agrega datos desde GPX, JSON o CSV sin borrar tu catálogo actual.</p></div><div class="import-actions"><label class="file-button">Importar GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml"></label><label class="file-button">Importar JSON / CSV<input id="dataFile" type="file" accept=".json,.csv,application/json,text/csv"></label><button id="formatCatalog" type="button">↻ Formatear catálogo</button></div></div>
   </section>
   <section class="panel">
     <div class="section-head"><div><h2>Mi catálogo</h2><p class="muted">Ordenado por estado, ciudad y nombre.</p></div><button id="clear" class="danger ghost">Vaciar</button></div>
@@ -45,6 +45,6 @@
   </section>
   <footer>Los datos se guardan en este navegador. Exporta periódicamente un GPX o JSON como respaldo.</footer>
 </main>
-<script src="radio.js?v=import-merge1"></script>
+<script src="radio.js?v=format-copy1"></script>
 </body>
 </html>
