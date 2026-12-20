@@ -111,10 +111,24 @@ function render(){
   root.append(stateFolder);
  });
 }
-$('formatCatalog').addEventListener('click',formatCatalog);
+$('formatCatalog').addEventListener('click',async()=>{
+ const btn=$('formatCatalog');if(!radios.length){say('Importa primero un GPX, JSON o CSV.',true);return;}
+ btn.disabled=true;const original=btn.textContent;btn.textContent='Preparando GPX…';
+ try{
+  formatCatalog();
+  say('Reconstruyendo fichas y buscando coordenadas para OsmAnd…');
+  const result=await geocodeMissingRadios();
+  const valid=radios.filter(r=>validCoordinates(r.lat,r.lon)).length;
+  const missing=radios.length-valid;
+  if(!valid){say('No se generó el GPX: ninguna emisora tiene coordenadas. Revisa que las direcciones estén completas.',true);return;}
+  download('radio-collector-osmand.gpx',gpx(),'application/gpx+xml;charset=utf-8');
+  say('GPX OsmAnd generado: '+valid+' emisora(s) con ficha formateada.'+(missing?' '+missing+' sin ubicación, omitidas.':'')+(result.firstError?' Aviso: '+result.firstError:''));
+ }catch(err){say('No se pudo preparar el GPX: '+err.message,true);}
+ finally{btn.disabled=false;btn.textContent=original;}
+});
 $('filter').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{if(radios.length&&confirm('¿Vaciar todas las emisoras guardadas en este navegador?')){radios=[];pointsGroups=[];save();say('Catálogo vacío.');}});
-function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');const desc=r.descripcion;const u=desc.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(u)r.url_radiobox=u[0].replace(/[.,);]+$/,'');const fm=desc.match(/(\d+(?:[.,]\d+)?)\s*(MHz|kHz)\s*(FM|AM)?/i);if(fm)r.frecuencia=fm[1]+' '+fm[2].toUpperCase()+(fm[3]?' '+fm[3].toUpperCase():'');if(r.nombre)out.push(r);});mergeImported(out);const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
+function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');parseLegacyDescription(r);if(r.nombre)out.push(r);});mergeImported(out);const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
 
 function parseCsvRows(text){
  const rows=[];let row=[],cell='',quoted=false;
@@ -139,6 +153,34 @@ function normalizeImported(record){
  if(!r.subgrupo)r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');
  return r;
 }
+function parseLegacyDescription(r){
+ const raw=String(r.descripcion||'').trim();if(!raw)return;
+ const lines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+ const labelMap={'nombre':'nombre','frecuencia':'frecuencia','dirección':'direccion','direccion':'direccion','teléfono':'telefono','telefono':'telefono','sitio web':'sitio_web','escuchar online':'url_radiobox','facebook':'facebook','twitter':'twitter','descripción':'descripcion','descripcion':'descripcion','e-mail':'email','email':'email'};
+ const labelRx=/^\s*(Nombre|Frecuencia|Dirección|Direccion|Teléfono|Telefono|Sitio web|Escuchar online|Facebook|Twitter|Descripción|Descripcion|E-mail|Email)\s*:\s*(.*)$/i;
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(labelRx);if(!m)continue;
+  const key=labelMap[m[1].toLowerCase()];let value=clean(m[2]);
+  if(!value&&lines[i+1]&&!labelRx.test(lines[i+1]))value=lines[i+1];
+  if(key&&value&&!r[key])r[key]=value;
+ }
+ const parts=raw.split(/\s+\|\s+/).map(clean).filter(Boolean);
+ parts.forEach(part=>{
+  if(!r.frecuencia&&/\b\d+(?:[.,]\d+)?\s*(?:MHz|kHz)\b/i.test(part))r.frecuencia=part;
+  if(!r.url_radiobox&&/onlineradiobox\.com\//i.test(part))r.url_radiobox=part;
+  if(!r.facebook&&/facebook\.com\//i.test(part))r.facebook=part;
+  if(!r.twitter&&/(?:twitter|x)\.com\//i.test(part))r.twitter=part;
+  if(!r.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part))r.email=part;
+  if(!r.telefono&&/^\+?\d[\d ()-]{6,}$/.test(part))r.telefono=part;
+  if(!r.sitio_web&&/^https?:\/\//i.test(part)&&!/(?:onlineradiobox|facebook|twitter|x)\.com\//i.test(part))r.sitio_web=part;
+  if(!r.direccion&&/\d+.*(?:,|\b(?:street|st|road|rd|hwy|highway|avenue|ave|blvd|drive|dr)\b)/i.test(part)&&!/^https?:/i.test(part))r.direccion=part;
+ });
+ const online=raw.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s|]+/i);if(!r.url_radiobox&&online)r.url_radiobox=online[0].replace(/[.,);]+$/,'');
+ const phone=raw.match(/\+?\d[\d ()-]{7,}\d/);if(!r.telefono&&phone)r.telefono=phone[0];
+ const address=raw.match(/\d{1,6}\s+[^|\n,]+(?:,\s*[^|\n,]+){1,3}(?:,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?/i);
+ if(!r.direccion&&address)r.direccion=clean(address[0]);
+ ['sitio_web','facebook','twitter','url_radiobox'].forEach(k=>r[k]=normUrl(r[k]));
+}
 function formatCatalog(){
  let changed=0;
  radios.forEach(r=>{
@@ -147,22 +189,32 @@ function formatCatalog(){
   r.nombre=clean(r.nombre);
   ['estado','ciudad','subgrupo','frecuencia','direccion','telefono','email','facebook','twitter','sitio_web','url_radiobox','descripcion','lat','lon','ele','fecha'].forEach(k=>r[k]=clean(r[k]));
   if(!Array.isArray(r.estilos))r.estilos=clean(r.estilos).split(/[;,|]/).map(clean).filter(Boolean);
-  const parts=clean(r.descripcion).split(/\s+\|\s+/).map(clean).filter(Boolean);
-  parts.forEach(part=>{
-   if(!r.frecuencia&&/\b\d+(?:[.,]\d+)?\s*(?:MHz|kHz)\b/i.test(part))r.frecuencia=part;
-   if(!r.url_radiobox&&/onlineradiobox\.com\//i.test(part))r.url_radiobox=part;
-   if(!r.facebook&&/facebook\.com\//i.test(part))r.facebook=part;
-   if(!r.twitter&&/(?:twitter|x)\.com\//i.test(part))r.twitter=part;
-   if(!r.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part))r.email=part;
-   if(!r.telefono&&/^\+?\d[\d ()-]{6,}$/.test(part))r.telefono=part;
-   if(!r.sitio_web&&/^https?:\/\//i.test(part)&&!/(?:onlineradiobox|facebook|twitter|x)\.com\//i.test(part))r.sitio_web=part;
-  });
+  parseLegacyDescription(r);
   r.sitio_web=normUrl(r.sitio_web);r.facebook=normUrl(r.facebook);r.twitter=normUrl(r.twitter);r.url_radiobox=normUrl(r.url_radiobox);
   if(!r.subgrupo)r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');
   if(JSON.stringify(r)!==before)changed++;
  });
  save();
- say('Catálogo formateado. Registros revisados: '+radios.length+'. Registros normalizados: '+changed+'. Enlaces preparados para abrir.');
+ say('Fichas reconstruidas. Registros revisados: '+radios.length+'. Ahora prepara el GPX para OsmAnd.');
+}
+function osmandDescription(r){
+ const value=(v,fallback)=>clean(v)||fallback;
+ return [
+  'Nombre: '+value(r.nombre,'[sin nombre]'),
+  'Frecuencia: '+value(r.frecuencia,'[sin frecuencia]'),
+  'Dirección: '+value(r.direccion,'[sin dirección]'),
+  'Teléfono: '+value(r.telefono,'[sin teléfono]'),
+  '',
+  'Sitio web:',
+  value(r.sitio_web,'[sin enlace]'),
+  '',
+  'Escuchar online:',
+  value(r.url_radiobox,'[sin enlace]'),
+  '',
+  'Facebook: '+value(r.facebook,'[sin enlace]'),
+  'Twitter: '+value(r.twitter,'[sin enlace]'),
+  'Descripción: '+value(r.descripcion,'[sin descripción]')
+ ].join('\n');
 }
 function mergeImported(records){
  let added=0,updated=0,skipped=0;
@@ -270,8 +322,8 @@ function gpx(){
   if(r.fecha)s+='<time>'+esc(r.fecha)+'</time>';
   s+='<name>'+esc(r.nombre)+'</name>';
   if(type)s+='<type>'+esc(type)+'</type>';
-  const desc=[r.frecuencia,r.direccion,r.telefono,r.email,r.facebook,r.twitter,r.sitio_web,r.url_radiobox,r.descripcion].filter(Boolean).join(' | ');
-  if(desc)s+='<desc>'+esc(desc)+'</desc>';
+  const desc=osmandDescription(r);
+  s+='<desc>'+esc(desc)+'</desc>';
   s+='</wpt>\n';
  });
  if(groupTags.length)s+='<extensions><osmand:points_groups>'+groupTags.join('')+'</osmand:points_groups></extensions>';
