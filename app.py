@@ -132,6 +132,7 @@ def parse_text(data):
         if x.isdigit() or x.lower() in noise or x.lower().rstrip(":") in labels: continue
         prose.append(x)
     r["descripcion"] = clean(" ".join(prose))
+    r["url_radiobox"] = re.sub(r"/Escuchar.*$", "/", r["url_radiobox"], flags=re.I).rstrip(".,")
     if not r["nombre"]: raise ValueError("No se pudo detectar el nombre de la emisora.")
     return r
 
