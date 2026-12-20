@@ -89,7 +89,45 @@ function parseGpx(text){const doc=new DOMParser().parseFromString(text,'applicat
 $('gpxFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const before=radios.length;parseGpx(await f.text());save();say('GPX importado. Nuevas emisoras: '+(radios.length-before));}catch(err){say(err.message,true);}e.target.value='';});
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 const US_STATES=['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming','District of Columbia'];
-async function geocodeAddress(address,state){const base=clean(address);if(!base)return null;const isUS=US_STATES.some(x=>x.toLowerCase()===clean(state).toLowerCase())||/,[ ]*[A-Z]{2}[ ]+\\d{5}(?:-\\d{4})?\\b/.test(base);const queries=[clean([base,state,isUS?'United States':''].filter(Boolean).join(', ')),clean(base+(isUS?', United States':''))].filter((q,i,a)=>q&&a.indexOf(q)===i);for(const query of queries){const params=new URLSearchParams({format:'jsonv2',limit:'1',q:query});if(isUS)params.set('countrycodes','us');let response;try{response=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{headers:{'Accept':'application/json','Accept-Language':'en'}});}catch(err){throw Error('No se pudo conectar con OpenStreetMap (posible bloqueo de red o del navegador): '+err.message);}if(!response.ok)throw Error('OpenStreetMap respondió HTTP '+response.status+(response.status===429?' (límite de consultas)':''));let data;try{data=await response.json();}catch(_){throw Error('OpenStreetMap devolvió una respuesta no válida.');}await new Promise(resolve=>setTimeout(resolve,1100));if(!Array.isArray(data)||!data.length)continue;const lat=Number(data[0].lat),lon=Number(data[0].lon);if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180)return {lat:String(lat),lon:String(lon)};}return null;}
+async function geocodeAddress(address,state){
+ const base=clean(address);if(!base)return null;
+ const isUS=US_STATES.some(x=>x.toLowerCase()===clean(state).toLowerCase())||/,[ ]*[A-Z]{2}[ ]+\d{5}(?:-\d{4})?\b/i.test(base);
+ const queries=[clean([base,state,isUS?'United States':''].filter(Boolean).join(', ')),clean(base+(isUS?', United States':''))].filter((q,i,a)=>q&&a.indexOf(q)===i);
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ let lastError='';
+ for(const query of queries){
+  const params=new URLSearchParams({format:'jsonv2',limit:'1',q:query});
+  if(isUS)params.set('countrycodes','us');
+  try{
+   const response=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{headers:{'Accept':'application/json','Accept-Language':'en'},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error('Nominatim HTTP '+response.status);
+   const data=await response.json();
+   if(Array.isArray(data)&&data.length){
+    const lat=Number(data[0].lat),lon=Number(data[0].lon);
+    if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180)return {lat:String(lat),lon:String(lon)};
+   }
+  }catch(err){lastError=err.name==='TimeoutError'?'Tiempo de espera agotado en Nominatim.':err.message;console.warn('Nominatim:',err);}
+  await pause(1100);
+ }
+ // Segundo proveedor de geocodificación, como respaldo si Nominatim no encuentra la dirección.
+ for(const query of queries){
+  try{
+   const params=new URLSearchParams({q:query,limit:'1',lang:'en'});
+   const response=await fetch('https://photon.komoot.io/api/?'+params.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error('Photon HTTP '+response.status);
+   const data=await response.json();
+   const feature=Array.isArray(data.features)?data.features[0]:null;
+   if(feature&&Array.isArray(feature.geometry?.coordinates)){
+    const lon=Number(feature.geometry.coordinates[0]),lat=Number(feature.geometry.coordinates[1]);
+    const country=clean(feature.properties?.country).toLowerCase();
+    if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180&&(!isUS||!country||country==='united states'))return {lat:String(lat),lon:String(lon)};
+   }
+  }catch(err){lastError=err.name==='TimeoutError'?'Tiempo de espera agotado en Photon.':err.message;console.warn('Photon:',err);}
+  await pause(1100);
+ }
+ if(lastError)throw Error('Fallaron los servicios de geolocalización. '+lastError);
+ return null;
+}
 async function geocodeMissingRadios(){let found=0,unresolved=0,firstError='';for(const r of radios){if(validCoordinates(r.lat,r.lon))continue;if(!r.direccion){unresolved++;continue;}try{const point=await geocodeAddress(r.direccion,r.estado);if(point){r.lat=point.lat;r.lon=point.lon;found++;}else unresolved++;}catch(err){unresolved++;if(!firstError)firstError=err.message;console.warn('No se pudo ubicar '+r.nombre,err);}}if(found)save();return {found,unresolved,firstError};}
 function validCoordinates(latValue,lonValue){const latText=clean(latValue),lonText=clean(lonValue);if(!latText||!lonText)return false;const lat=Number(latText),lon=Number(lonText);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;}
 function gpx(){
