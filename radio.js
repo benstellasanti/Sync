@@ -69,11 +69,21 @@ $('gpxFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function gpx(){
  const groupTags=[];
- pointsGroups.forEach(raw=>{const matches=raw.match(/<group\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/group>)/gi)||[];matches.forEach(tag=>groupTags.push(tag));});
- const known=new Set(groupTags.map(tag=>(tag.match(/\\bname=["']([^"']+)["']/i)||[])[1]).filter(Boolean));
+ pointsGroups.forEach(raw=>{
+  const doc=new DOMParser().parseFromString('<root>'+raw+'</root>','application/xml');
+  Array.from(doc.getElementsByTagName('*')).filter(el=>el.localName==='group').forEach(el=>groupTags.push(new XMLSerializer().serializeToString(el)));
+ });
+ const known=new Set(groupTags.map(tag=>{
+  const m=tag.match(/\bname=["']([^"']+)["']/i);return m?m[1]:'';
+ }).filter(Boolean));
  const paths=[...new Set(radios.map(r=>r.subgrupo||[r.estado,r.ciudad].filter(Boolean).join('/')).filter(Boolean))];
- paths.forEach(path=>{if(!known.has(path)){groupTags.push('<group name="'+esc(path)+'" color="#42ED82" background="circle"/>');known.add(path);}});
- let s='<?xml version="1.0" encoding="UTF-8"?>\\n<gpx version="1.1" creator="Radio Collector" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx"><metadata><name>Radio Collector</name></metadata>\\n';
+ paths.forEach(path=>{
+  if(!known.has(path)){
+   groupTags.push('<group name="'+esc(path)+'" color="#42ED82" background="circle"/>');
+   known.add(path);
+  }
+ });
+ let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Radio Collector" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx"><metadata><name>Radio Collector</name></metadata>\n';
  radios.forEach(r=>{
   const lat=Number(r.lat),lon=Number(r.lon);
   if(!r.lat||!r.lon||!Number.isFinite(lat)||!Number.isFinite(lon))return;
@@ -85,10 +95,11 @@ function gpx(){
   if(type)s+='<type>'+esc(type)+'</type>';
   const desc=[r.frecuencia,r.direccion,r.telefono,r.email,r.facebook,r.sitio_web,r.url_radiobox,r.descripcion].filter(Boolean).join(' | ');
   if(desc)s+='<desc>'+esc(desc)+'</desc>';
-  s+='</wpt>\\n';
+  s+='</wpt>\n';
  });
  if(groupTags.length)s+='<extensions><osmand:points_groups>'+groupTags.join('')+'</osmand:points_groups></extensions>';
- s+='</gpx>';return s;
+ s+='</gpx>';
+ return s;
 }
 function csv(){const cols=fields;const val=v=>'"'+String(Array.isArray(v)?v.join(';'):v||'').replace(/"/g,'""')+'"';return '\ufeff'+cols.join(',')+'\r\n'+radios.map(r=>cols.map(k=>val(r[k])).join(',')).join('\r\n');}
 function json(){const hierarchy={};radios.forEach(r=>{const a=r.estado||'Sin estado',b=r.ciudad||'Sin ciudad';hierarchy[a]??={};hierarchy[a][b]??=[];hierarchy[a][b].push(r);});return JSON.stringify({radios,points_groups:pointsGroups,por_estado_y_ciudad:hierarchy},null,2);}
