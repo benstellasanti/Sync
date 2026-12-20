@@ -24,15 +24,15 @@ function duplicate(r){return radios.some(x=>(r.url_radiobox&&x.url_radiobox&&r.u
 function parseText(raw){
  const lines=raw.split(/\r?\n/).map(clean).filter(Boolean), r={}; fields.forEach(k=>r[k]=k==='estilos'?[]:'');
 
- if(/(?:^|\\s)Nombre\\s*:/i.test(raw)){
+ if(/(?:^|\s)Nombre\s*:/i.test(raw)){
   const labelMap={'nombre':'nombre','frecuencia':'frecuencia','dirección':'direccion','direccion':'direccion','teléfono':'telefono','telefono':'telefono','sitio web':'sitio_web','escuchar online':'url_radiobox','facebook':'facebook','twitter':'twitter','descripción':'descripcion','descripcion':'descripcion','e-mail':'email','email':'email'};
-  const labelPattern=/(?:^|\\s)(Nombre|Frecuencia|Dirección|Direccion|Teléfono|Telefono|Sitio web|Escuchar online|Facebook|Twitter|Descripción|Descripcion|E-mail|Email)\\s*:/gi;
+  const labelPattern=/(?:^|\s)(Nombre|Frecuencia|Dirección|Direccion|Teléfono|Telefono|Sitio web|Escuchar online|Facebook|Twitter|Descripción|Descripcion|E-mail|Email)\s*:/gi;
   const matches=[...raw.matchAll(labelPattern)];
-  matches.forEach((m,i)=>{const start=m.index+m[0].length;const end=i+1<matches.length?matches[i+1].index:raw.length;const key=labelMap[m[1].toLowerCase()];let value=clean(raw.slice(start,end));if(/^\\[sin (?:enlace|descripción)\\]$/i.test(value)||/^sin (?:enlace|descripción)$/i.test(value))value='';if(key)r[key]=value;});
+  matches.forEach((m,i)=>{const start=m.index+m[0].length;const end=i+1<matches.length?matches[i+1].index:raw.length;const key=labelMap[m[1].toLowerCase()];let value=clean(raw.slice(start,end));if(/^\[sin (?:enlace|descripción)\]$/i.test(value)||/^sin (?:enlace|descripción)$/i.test(value))value='';if(key)r[key]=value;});
   ['sitio_web','url_radiobox','facebook','twitter'].forEach(k=>{if(r[k])r[k]=normUrl(r[k]);});
-  const addressMatch=r.direccion.match(/,\\s*([A-Z]{2})\\s+\\d{5}(?:-\\d{4})?\\b/i);
+  const addressMatch=r.direccion.match(/,\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b/i);
   if(addressMatch){const codes={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia'};r.estado=codes[addressMatch[1].toUpperCase()]||addressMatch[1].toUpperCase();}
-  const cityMatch=r.direccion.match(/,\\s*([^,]+),\\s*[A-Z]{2}\\s+\\d{5}/i);if(cityMatch)r.ciudad=clean(cityMatch[1]);else{const fallback=r.direccion.match(/\\s([A-Za-z][A-Za-z.'-]+),\\s*[A-Z]{2}\\s+\\d{5}/i);if(fallback)r.ciudad=clean(fallback[1]);}
+  const cityMatch=r.direccion.match(/,\s*([^,]+),\s*[A-Z]{2}\s+\d{5}/i);if(cityMatch)r.ciudad=clean(cityMatch[1]);else{const fallback=r.direccion.match(/\s([A-Za-z][A-Za-z.'-]+),\s*[A-Z]{2}\s+\d{5}/i);if(fallback)r.ciudad=clean(fallback[1]);}
   r.lat='';r.lon='';r.estilos=[];r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
   return r;
  }
