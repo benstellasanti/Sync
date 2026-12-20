@@ -1,36 +1,20 @@
 # Radio Collector
 
-Aplicación web local para acumular emisoras de radio desde favoritos GPX de OsmAnd y fichas copiadas de Online Radio Box.
-
-## Requisitos
-
-- Python 3.9 o superior.
-- No requiere Flask ni instalar paquetes externos.
-
-## Ejecutar en Termux / Linux
-
-```bash
-cd ~/Sync
-python app.py
-```
-
-Abre en el mismo dispositivo: **http://127.0.0.1:8080**
-
-Detén el servidor con `Ctrl+C`.
+Aplicación web estática para recopilar emisoras desde fichas de Online Radio Box y favoritos GPX de OsmAnd.
 
 ## Uso
 
-1. **Importar GPX:** selecciona un archivo `.gpx` exportado desde OsmAnd. Se leen los waypoints, coordenadas, elevación, fecha, descripción y tipo/subgrupo. También se conservan los grupos de `osmand:points_groups`.
-2. **Online Radio Box:** pega el texto copiado de la ficha. Estado, ciudad, latitud y longitud se pueden completar manualmente.
-3. La lista se ordena por **estado → ciudad → nombre**. Puedes borrar una emisora o vaciar la lista (con confirmación).
-4. Exporta el acumulado a GPX OsmAnd, CSV UTF-8, JSON jerárquico estado/ciudad o M3U. El M3U usa la URL de la ficha de RadioBox disponible en los datos; no equivale a una URL directa de streaming.
+Abre la aplicación publicada en GitHub Pages. No requiere Python, servidor local ni instalación de paquetes.
 
-## Persistencia y duplicados
+1. Copia el texto de una ficha de Online Radio Box y pégalo en **Ficha de la emisora**.
+2. Completa opcionalmente el estado y la ciudad si no se detectan automáticamente.
+3. Importa un GPX exportado desde OsmAnd para fusionar favoritos existentes.
+4. Exporta el catálogo como GPX para OsmAnd, CSV UTF-8, JSON o M3U.
 
-La base `radios_db.json` se crea automáticamente junto a `app.py`. Cada importación se fusiona con los datos existentes. La deduplicación usa primero `url_radiobox`; si no existe, usa la combinación `(nombre, ciudad)`.
+## Datos y respaldo
 
-El JSON contiene `radios` y `points_groups`. Cada emisora utiliza los campos: `id`, `nombre`, `estado`, `ciudad`, `subgrupo`, `frecuencia`, `estilos`, `direccion`, `telefono`, `email`, `facebook`, `sitio_web`, `url_radiobox`, `lat`, `lon`, `ele`, `fecha`, `descripcion`.
+Los datos se guardan en el almacenamiento local del navegador mediante `localStorage`. No se envían a GitHub ni se sincronizan automáticamente entre dispositivos. Exporta regularmente JSON o GPX para conservar una copia y trasladarla a otro dispositivo.
 
-## Alcance
+La deduplicación utiliza la URL de Online Radio Box y, si no existe, el nombre junto con la ciudad. El GPX exportado utiliza waypoints y `osmand:type` para conservar la clasificación estado/ciudad.
 
-El servidor escucha únicamente en `127.0.0.1`, por lo que no se expone a la red local. GitHub Pages no puede ejecutar Python: la aplicación debe iniciarse localmente con `python app.py`. El archivo `index.html` de Pages muestra estas instrucciones; la interfaz real la entrega el servidor local.
+**Nota M3U:** se incluyen las URL de ficha disponibles; estas no necesariamente son direcciones directas de audio.
