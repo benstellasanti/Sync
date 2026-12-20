@@ -200,13 +200,13 @@ function formatCatalog(){
 function osmandDescription(r){
  const value=(v,fallback)=>clean(v)||fallback;
  return [
+  'Escuchar online:',
+  value(r.url_radiobox,'[sin enlace]'),
+  '',
   'Nombre: '+value(r.nombre,'[sin nombre]'),
   'Frecuencia: '+value(r.frecuencia,'[sin frecuencia]'),
   'Dirección: '+value(r.direccion,'[sin dirección]'),
   'Teléfono: '+value(r.telefono,'[sin teléfono]'),
-  '',
-  'Escuchar online:',
-  value(r.url_radiobox,'[sin enlace]'),
   '',
   'Sitio web:',
   value(r.sitio_web,'[sin enlace]'),
