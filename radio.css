@@ -53,3 +53,6 @@
 .station-description{margin:0;padding-top:2px;color:var(--ink)}
 .station-description .detail-value{color:var(--ink);white-space:pre-wrap}
 @media(max-width:520px){.station{padding:13px;gap:8px}.station-details{gap:10px}.station-detail{padding-bottom:8px}}
+
+.import-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.file-button{display:inline-block}
+@media(max-width:520px){.import-actions{width:100%;justify-content:flex-start}.section-head{flex-wrap:wrap}}
