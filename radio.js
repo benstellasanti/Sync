@@ -322,6 +322,8 @@ function gpx(){
   if(r.fecha)s+='<time>'+esc(r.fecha)+'</time>';
   s+='<name>'+esc(r.nombre)+'</name>';
   if(type)s+='<type>'+esc(type)+'</type>';
+  const listenUrl=normUrl(r.url_radiobox);
+  if(/^https?:\/\//i.test(listenUrl))s+='<link href="'+esc(listenUrl)+'"><text>Escuchar online</text></link>';
   const desc=osmandDescription(r);
   s+='<desc>'+esc(desc)+'</desc>';
   s+='</wpt>\n';
