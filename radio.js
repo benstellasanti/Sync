@@ -33,33 +33,45 @@ function parseText(raw){
  return r;
 }
 function addRadio(r){if(!r.nombre)return false;if(duplicate(r))return false;radios.push(r);return true;}
-$('add').addEventListener('click',()=>{try{const raw=$('paste').value.trim();if(!raw){say('Pega primero el texto de una ficha.',true);return;}const r=parseText(raw);if(!r.nombre){say('No pude detectar el nombre de la emisora.',true);return;}if(!addRadio(r)){say('La emisora ya existe en el catálogo.',true);return;}$('paste').value='';save();const summary=[r.nombre,[r.estado,r.ciudad].filter(Boolean).join(' · '),r.frecuencia,(r.estilos||[]).join(', '),r.direccion,r.telefono,r.sitio_web,r.url_radiobox].filter(Boolean).join(' | ');say('Procesada y guardada: '+summary);}catch(e){say('Error al procesar la ficha: '+e.message,true);console.error(e);}});
+$('paste').addEventListener('input',()=>{const raw=$('paste').value;if(!raw.trim())return;try{const r=parseText(raw);$('level1').value=r.estado||'';$('level2').value=r.ciudad||'';}catch(e){console.error(e);}});
+$('add').addEventListener('click',()=>{try{const raw=$('paste').value.trim();if(!raw){say('Pega primero el texto de una ficha.',true);return;}const r=parseText(raw);r.estado=clean($('level1').value)||r.estado;r.ciudad=clean($('level2').value)||r.ciudad;r.subgrupo=[r.estado,r.ciudad].filter(Boolean).join('/');if(!r.nombre){say('No pude detectar el nombre de la emisora.',true);return;}if(!addRadio(r)){say('La emisora ya existe en el catálogo.',true);return;}$('paste').value='';$('level1').value='';$('level2').value='';save();const summary=[r.nombre,[r.estado,r.ciudad].filter(Boolean).join(' · '),r.frecuencia,(r.estilos||[]).join(', '),r.direccion,r.telefono,r.sitio_web,r.url_radiobox].filter(Boolean).join(' | ');say('Procesada y guardada: '+summary);}catch(e){say('Error al procesar la ficha: '+e.message,true);console.error(e);}});
 function render(){
  $('count').textContent=radios.length+' emisora'+(radios.length===1?'':'s');
  const q=$('filter').value.toLowerCase();
- const list=radios.filter(r=>[r.nombre,r.estado,r.ciudad,r.frecuencia,(r.estilos||[]).join(' '),r.direccion,r.telefono,r.sitio_web,r.descripcion].join(' ').toLowerCase().includes(q)).sort((a,b)=>[a.estado,a.ciudad,a.nombre].join('|').localeCompare([b.estado,b.ciudad,b.nombre].join('|'),'es'));
+ const filtered=radios.filter(r=>[r.nombre,r.estado,r.ciudad,r.frecuencia,(r.estilos||[]).join(' '),r.direccion,r.telefono,r.sitio_web,r.descripcion].join(' ').toLowerCase().includes(q));
+ const groups=new Map();
+ filtered.forEach(r=>{
+  const state=clean(r.estado)||'SIN ESTADO';
+  const city=clean(r.ciudad)||'SIN CIUDAD';
+  if(!groups.has(state))groups.set(state,new Map());
+  const cities=groups.get(state);
+  if(!cities.has(city))cities.set(city,[]);
+  cities.get(city).push(r);
+ });
  const root=$('list');root.innerHTML='';
- if(!list.length){root.innerHTML='<p class="empty">'+(radios.length?'No hay coincidencias.':'Todavía no hay emisoras. Agrega una ficha o importa un GPX.')+'</p>';return;}
- list.forEach(r=>{
+ if(!filtered.length){root.innerHTML='<p class="empty">'+(radios.length?'No hay coincidencias.':'Todavía no hay emisoras. Agrega una ficha o importa un GPX.')+'</p>';return;}
+ const addStation=(r,parent)=>{
   const el=document.createElement('article');el.className='station';
   const info=document.createElement('div');info.className='station-info';
   const title=document.createElement('strong');title.className='station-title';title.textContent=r.nombre||'Emisora sin nombre';info.append(title);
-  const location=[r.ciudad,r.estado].filter(Boolean).join(', ');
-  if(location){const p=document.createElement('p');p.className='station-location';p.textContent=location;info.append(p);}
   const details=document.createElement('div');details.className='station-details';
   const addDetail=(label,value,url)=>{if(!value)return;const row=document.createElement('div');row.className='station-detail';const key=document.createElement('span');key.className='detail-label';key.textContent=label;const val=url?document.createElement('a'):document.createElement('span');val.className='detail-value';val.textContent=value;if(url){val.href=url;val.target='_blank';val.rel='noopener noreferrer';}row.append(key,val);details.append(row);};
-  addDetail('Frecuencia',r.frecuencia);
-  addDetail('Estilo',(r.estilos||[]).join(', '));
-  addDetail('Dirección',r.direccion);
-  addDetail('Teléfono',r.telefono,r.telefono?'tel:'+r.telefono:'');
-  addDetail('E-mail',r.email,r.email?'mailto:'+r.email:'');
-  addDetail('Sitio web',r.sitio_web,normUrl(r.sitio_web));
-  addDetail('Facebook',r.facebook,normUrl(r.facebook));
-  addDetail('Ficha RadioBox',r.url_radiobox,r.url_radiobox);
+  addDetail('Frecuencia',r.frecuencia);addDetail('Estilo',(r.estilos||[]).join(', '));addDetail('Dirección',r.direccion);addDetail('Teléfono',r.telefono,r.telefono?'tel:'+r.telefono:'');addDetail('E-mail',r.email,r.email?'mailto:'+r.email:'');addDetail('Sitio web',r.sitio_web,normUrl(r.sitio_web));addDetail('Facebook',r.facebook,normUrl(r.facebook));addDetail('Ficha RadioBox',r.url_radiobox,r.url_radiobox);
   if(r.descripcion){const p=document.createElement('p');p.className='station-description';p.textContent=r.descripcion;details.append(p);}
   if(details.childNodes.length)info.append(details);
   const del=document.createElement('button');del.textContent='Eliminar';del.className='station-delete';del.addEventListener('click',()=>{radios=radios.filter(x=>x.id!==r.id);save();});
-  el.append(info,del);root.append(el);
+  el.append(info,del);parent.append(el);
+ };
+ groups.forEach((cities,state)=>{
+  const stateBox=document.createElement('section');stateBox.className='hierarchy-state';
+  const stateTitle=document.createElement('h3');stateTitle.className='hierarchy-title';stateTitle.textContent=state;stateBox.append(stateTitle);
+  cities.forEach((stations,city)=>{
+   const cityBox=document.createElement('div');cityBox.className='hierarchy-city';
+   const cityTitle=document.createElement('h4');cityTitle.className='hierarchy-subtitle';cityTitle.textContent=city;cityBox.append(cityTitle);
+   stations.sort((a,b)=>clean(a.nombre).localeCompare(clean(b.nombre),'es')).forEach(r=>addStation(r,cityBox));
+   stateBox.append(cityBox);
+  });
+  root.append(stateBox);
  });
 }
 $('filter').addEventListener('input',render);
