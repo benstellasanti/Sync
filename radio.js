@@ -67,7 +67,29 @@ $('clear').addEventListener('click',()=>{if(radios.length&&confirm('¿Vaciar tod
 function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');const desc=r.descripcion;const u=desc.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(u)r.url_radiobox=u[0].replace(/[.,);]+$/,'');const fm=desc.match(/(\d+(?:[.,]\d+)?)\s*(MHz|kHz)\s*(FM|AM)?/i);if(fm)r.frecuencia=fm[1]+' '+fm[2].toUpperCase()+(fm[3]?' '+fm[3].toUpperCase():'');if(r.nombre)addRadio(r);});const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
 $('gpxFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const before=radios.length;parseGpx(await f.text());save();say('GPX importado. Nuevas emisoras: '+(radios.length-before));}catch(err){say(err.message,true);}e.target.value='';});
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-function gpx(){let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Radio Collector" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx"><metadata><name>Radio Collector</name></metadata>\n';radios.forEach(r=>{const lat=Number(r.lat),lon=Number(r.lon);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;const type=r.subgrupo||[r.estado,r.ciudad].filter(Boolean).join('/');s+='<wpt lat="'+esc(r.lat)+'" lon="'+esc(r.lon)+'">';if(r.ele)s+='<ele>'+esc(r.ele)+'</ele>';if(r.fecha)s+='<time>'+esc(r.fecha)+'</time>';s+='<name>'+esc(r.nombre)+'</name>';const desc=[r.frecuencia,r.direccion,r.telefono,r.email,r.facebook,r.sitio_web,r.url_radiobox,r.descripcion].filter(Boolean).join(' | ');if(desc)s+='<desc>'+esc(desc)+'</desc>';s+='<extensions>';if(type)s+='<osmand:type>'+esc(type)+'</osmand:type>';s+='</extensions></wpt>\n';});if(pointsGroups.length)s+='<extensions>'+pointsGroups.join('')+'</extensions>';s+='</gpx>';return s;}
+function gpx(){
+ const groupTags=[];
+ pointsGroups.forEach(raw=>{const matches=raw.match(/<group\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/group>)/gi)||[];matches.forEach(tag=>groupTags.push(tag));});
+ const known=new Set(groupTags.map(tag=>(tag.match(/\\bname=["']([^"']+)["']/i)||[])[1]).filter(Boolean));
+ const paths=[...new Set(radios.map(r=>r.subgrupo||[r.estado,r.ciudad].filter(Boolean).join('/')).filter(Boolean))];
+ paths.forEach(path=>{if(!known.has(path)){groupTags.push('<group name="'+esc(path)+'" color="#42ED82" background="circle"/>');known.add(path);}});
+ let s='<?xml version="1.0" encoding="UTF-8"?>\\n<gpx version="1.1" creator="Radio Collector" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx"><metadata><name>Radio Collector</name></metadata>\\n';
+ radios.forEach(r=>{
+  const lat=Number(r.lat),lon=Number(r.lon);
+  if(!r.lat||!r.lon||!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  const type=r.subgrupo||[r.estado,r.ciudad].filter(Boolean).join('/');
+  s+='<wpt lat="'+esc(r.lat)+'" lon="'+esc(r.lon)+'">';
+  if(r.ele)s+='<ele>'+esc(r.ele)+'</ele>';
+  if(r.fecha)s+='<time>'+esc(r.fecha)+'</time>';
+  s+='<name>'+esc(r.nombre)+'</name>';
+  if(type)s+='<type>'+esc(type)+'</type>';
+  const desc=[r.frecuencia,r.direccion,r.telefono,r.email,r.facebook,r.sitio_web,r.url_radiobox,r.descripcion].filter(Boolean).join(' | ');
+  if(desc)s+='<desc>'+esc(desc)+'</desc>';
+  s+='</wpt>\\n';
+ });
+ if(groupTags.length)s+='<extensions><osmand:points_groups>'+groupTags.join('')+'</osmand:points_groups></extensions>';
+ s+='</gpx>';return s;
+}
 function csv(){const cols=fields;const val=v=>'"'+String(Array.isArray(v)?v.join(';'):v||'').replace(/"/g,'""')+'"';return '\ufeff'+cols.join(',')+'\r\n'+radios.map(r=>cols.map(k=>val(r[k])).join(',')).join('\r\n');}
 function json(){const hierarchy={};radios.forEach(r=>{const a=r.estado||'Sin estado',b=r.ciudad||'Sin ciudad';hierarchy[a]??={};hierarchy[a][b]??=[];hierarchy[a][b].push(r);});return JSON.stringify({radios,points_groups:pointsGroups,por_estado_y_ciudad:hierarchy},null,2);}
 document.querySelectorAll('[data-export]').forEach(b=>b.addEventListener('click',()=>{if(!radios.length){say('No hay emisoras para exportar.',true);return;}const t=b.dataset.export;if(t==='gpx')download('radio-collector-osmand.gpx',gpx(),'application/gpx+xml;charset=utf-8');if(t==='csv')download('radio-collector.csv',csv(),'text/csv;charset=utf-8');if(t==='json')download('radio-collector.json',json(),'application/json;charset=utf-8');if(t==='m3u')download('radio-collector.m3u','#EXTM3U\n'+radios.filter(r=>r.url_radiobox).map(r=>'#EXTINF:-1,'+r.nombre+'\n'+r.url_radiobox).join('\n')+'\n','audio/x-mpegurl;charset=utf-8');}));
