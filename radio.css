@@ -41,3 +41,15 @@
 .tree-count{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400}
 .tree-stations{padding:0 8px 9px 16px}
 .tree-stations .station{margin:6px 0;background:#101a15}
+
+/* Fichas legibles: etiquetas y valores separados, enlaces en línea propia */
+.station{align-items:flex-start;padding:16px;gap:14px}
+.station-details{display:grid;gap:12px;margin-top:14px}
+.station-detail{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;font-size:13px;line-height:1.5;padding-bottom:9px;border-bottom:1px solid #20372a}
+.station-detail:last-child{border-bottom:0;padding-bottom:0}
+.detail-label{display:block;color:var(--muted);font-size:12px;font-weight:650}
+.detail-value,.station-detail a{display:block;width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.station-detail a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.station-description{margin:0;padding-top:2px;color:var(--ink)}
+.station-description .detail-value{color:var(--ink);white-space:pre-wrap}
+@media(max-width:520px){.station{padding:13px;gap:8px}.station-details{gap:10px}.station-detail{padding-bottom:8px}}
