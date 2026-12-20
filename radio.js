@@ -57,7 +57,7 @@ function parseText(raw){
  return r;
 }
 function addRadio(r){if(!r.nombre)return false;if(duplicate(r))return false;radios.push(r);return true;}
-function parseTextRecords(raw){const chunks=raw.split(/(?=\\bNombre\\s*:)/i).map(x=>x.trim()).filter(Boolean);return (chunks.length?chunks:[raw]).map(parseText).filter(r=>r.nombre);}
+function parseTextRecords(raw){const chunks=raw.split(/(?=\bNombre\s*:)/i).map(x=>x.trim()).filter(Boolean);return (chunks.length?chunks:[raw]).map(parseText).filter(r=>r.nombre);}
 $('paste').addEventListener('input',()=>{const raw=$('paste').value;if(!raw.trim())return;try{const r=parseText(raw);setStateFromValue(r.estado||'',r.ciudad||'');}catch(e){console.error(e);}});
 $('level1').addEventListener('change',()=>setCityOptions($('level1').value,true));
 $('remember').addEventListener('click',rememberSelection);
