@@ -20,7 +20,7 @@
     <textarea id="paste" rows="9" placeholder="Pega aquí el contenido de Online Radio Box..."></textarea>
     <div class="grid hierarchy-fields">
       <div><label for="level1">Primer nivel · Estado</label><select id="level1"><option value="">Selecciona un estado</option></select></div>
-      <div><label for="level2">Segundo nivel · Ciudad</label><input id="level2" list="cityOptions" placeholder="Selecciona primero un estado…" autocomplete="off"><datalist id="cityOptions"></datalist></div>
+      <div><label for="level2">Segundo nivel · Ciudad</label><select id="level2" disabled><option value="">Selecciona primero un estado…</option></select></div>
     </div>
     <button id="add" type="button" class="primary">＋ Agregar emisora</button>
     <p id="message" class="message" aria-live="polite"></p>
@@ -44,6 +44,6 @@
   </section>
   <footer>Los datos se guardan en este navegador. Exporta periódicamente un GPX o JSON como respaldo.</footer>
 </main>
-<script src="radio.js?v=dependent-cities1"></script>
+<script src="radio.js?v=city-dropdown1"></script>
 </body>
 </html>
