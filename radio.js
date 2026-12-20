@@ -34,7 +34,34 @@ function parseText(raw){
 }
 function addRadio(r){if(!r.nombre)return false;if(duplicate(r))return false;radios.push(r);return true;}
 $('add').addEventListener('click',()=>{try{const raw=$('paste').value.trim();if(!raw){say('Pega primero el texto de una ficha.',true);return;}const r=parseText(raw);if(!r.nombre){say('No pude detectar el nombre de la emisora.',true);return;}if(!addRadio(r)){say('La emisora ya existe en el catálogo.',true);return;}$('paste').value='';save();const summary=[r.nombre,[r.estado,r.ciudad].filter(Boolean).join(' · '),r.frecuencia,(r.estilos||[]).join(', '),r.direccion,r.telefono,r.sitio_web,r.url_radiobox].filter(Boolean).join(' | ');say('Procesada y guardada: '+summary);}catch(e){say('Error al procesar la ficha: '+e.message,true);console.error(e);}});
-function render(){ $('count').textContent=radios.length+' emisora'+(radios.length===1?'':'s');const q=$('filter').value.toLowerCase();const list=radios.filter(r=>[r.nombre,r.estado,r.ciudad,r.frecuencia,(r.estilos||[]).join(' ')].join(' ').toLowerCase().includes(q)).sort((a,b)=>[a.estado,a.ciudad,a.nombre].join('|').localeCompare([b.estado,b.ciudad,b.nombre].join('|'),'es'));const root=$('list');root.innerHTML='';if(!list.length){root.innerHTML='<p class="empty">'+(radios.length?'No hay coincidencias.':'Todavía no hay emisoras. Agrega una ficha o importa un GPX.')+'</p>';return;}list.forEach(r=>{const el=document.createElement('article');el.className='station';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=r.nombre;const sub=document.createElement('small');sub.textContent=[r.estado,r.ciudad,r.frecuencia,(r.estilos||[]).join(', ')].filter(Boolean).join(' · ')||'Sin ubicación';info.append(title,sub);if(r.url_radiobox){const a=document.createElement('a');a.href=r.url_radiobox;a.target='_blank';a.rel='noopener';a.textContent='Ficha RadioBox';info.append(a);}const del=document.createElement('button');del.textContent='Eliminar';del.addEventListener('click',()=>{radios=radios.filter(x=>x.id!==r.id);save();});el.append(info,del);root.append(el);});}
+function render(){
+ $('count').textContent=radios.length+' emisora'+(radios.length===1?'':'s');
+ const q=$('filter').value.toLowerCase();
+ const list=radios.filter(r=>[r.nombre,r.estado,r.ciudad,r.frecuencia,(r.estilos||[]).join(' '),r.direccion,r.telefono,r.sitio_web,r.descripcion].join(' ').toLowerCase().includes(q)).sort((a,b)=>[a.estado,a.ciudad,a.nombre].join('|').localeCompare([b.estado,b.ciudad,b.nombre].join('|'),'es'));
+ const root=$('list');root.innerHTML='';
+ if(!list.length){root.innerHTML='<p class="empty">'+(radios.length?'No hay coincidencias.':'Todavía no hay emisoras. Agrega una ficha o importa un GPX.')+'</p>';return;}
+ list.forEach(r=>{
+  const el=document.createElement('article');el.className='station';
+  const info=document.createElement('div');info.className='station-info';
+  const title=document.createElement('strong');title.className='station-title';title.textContent=r.nombre||'Emisora sin nombre';info.append(title);
+  const location=[r.ciudad,r.estado].filter(Boolean).join(', ');
+  if(location){const p=document.createElement('p');p.className='station-location';p.textContent=location;info.append(p);}
+  const details=document.createElement('div');details.className='station-details';
+  const addDetail=(label,value,url)=>{if(!value)return;const row=document.createElement('div');row.className='station-detail';const key=document.createElement('span');key.className='detail-label';key.textContent=label;const val=url?document.createElement('a'):document.createElement('span');val.className='detail-value';val.textContent=value;if(url){val.href=url;val.target='_blank';val.rel='noopener noreferrer';}row.append(key,val);details.append(row);};
+  addDetail('Frecuencia',r.frecuencia);
+  addDetail('Estilo',(r.estilos||[]).join(', '));
+  addDetail('Dirección',r.direccion);
+  addDetail('Teléfono',r.telefono,r.telefono?'tel:'+r.telefono:'');
+  addDetail('E-mail',r.email,r.email?'mailto:'+r.email:'');
+  addDetail('Sitio web',r.sitio_web,normUrl(r.sitio_web));
+  addDetail('Facebook',r.facebook,normUrl(r.facebook));
+  addDetail('Ficha RadioBox',r.url_radiobox,r.url_radiobox);
+  if(r.descripcion){const p=document.createElement('p');p.className='station-description';p.textContent=r.descripcion;details.append(p);}
+  if(details.childNodes.length)info.append(details);
+  const del=document.createElement('button');del.textContent='Eliminar';del.className='station-delete';del.addEventListener('click',()=>{radios=radios.filter(x=>x.id!==r.id);save();});
+  el.append(info,del);root.append(el);
+ });
+}
 $('filter').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{if(radios.length&&confirm('¿Vaciar todas las emisoras guardadas en este navegador?')){radios=[];pointsGroups=[];save();say('Catálogo vacío.');}});
 function parseGpx(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('El archivo GPX no es válido.');const out=[];Array.from(doc.getElementsByTagNameNS('*','wpt')).forEach(w=>{const get=n=>{const e=[...w.children].find(x=>x.localName===n);return e?clean(e.textContent):'';};const ext=w.querySelector('extensions');const type=ext?[...ext.children].find(x=>x.localName==='type'):null;const path=type?clean(type.textContent):'';const parts=path.split('/').filter(Boolean);const r={};fields.forEach(k=>r[k]=k==='estilos'?[]:'');r.id='radio-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);r.nombre=get('name');r.estado=parts[0]||'';r.ciudad=parts.length>1?parts[parts.length-1]:'';r.subgrupo=path;r.lat=w.getAttribute('lat')||'';r.lon=w.getAttribute('lon')||'';r.ele=get('ele');r.fecha=get('time');r.descripcion=get('desc');const desc=r.descripcion;const u=desc.match(/https?:\/\/(?:www\.)?onlineradiobox\.com\/[^\s]+/i);if(u)r.url_radiobox=u[0].replace(/[.,);]+$/,'');const fm=desc.match(/(\d+(?:[.,]\d+)?)\s*(MHz|kHz)\s*(FM|AM)?/i);if(fm)r.frecuencia=fm[1]+' '+fm[2].toUpperCase()+(fm[3]?' '+fm[3].toUpperCase():'');if(r.nombre)addRadio(r);});const group=doc.getElementsByTagNameNS('*','points_groups')[0];if(group)pointsGroups.push(group.outerHTML);return out.length; }
