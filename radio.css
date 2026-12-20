@@ -17,3 +17,12 @@
  .station-detail{grid-template-columns:82px minmax(0,1fr);gap:6px}
  .station-delete{font-size:11px;padding:6px 8px}
 }
+
+/* Jerarquia del catalogo: estado > ciudad > emisoras */
+.hierarchy-state{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.hierarchy-title{margin:0 0 12px;color:var(--green);font-size:16px;letter-spacing:.04em}
+.hierarchy-city{margin:0 0 12px 10px;padding-left:12px;border-left:2px solid #34513d}
+.hierarchy-subtitle{margin:0 0 9px;color:#b7d9bf;font-size:14px;letter-spacing:.03em}
+.hierarchy-city .station{margin:7px 0 0}
+.hierarchy-fields{margin-top:8px}
+.hierarchy-fields label{margin-top:10px}
